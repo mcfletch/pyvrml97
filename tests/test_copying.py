@@ -13,6 +13,8 @@ prototype's IS wiring mean. `Copier` is what holds both of those at once.
 
 import unittest
 
+from pydispatch import dispatcher
+
 from vrml import copier as copiermodule
 from vrml import node, protofunctions
 from vrml.vrml97 import basenodes
@@ -80,6 +82,32 @@ class TestCopyingGoesAllTheWayDown(unittest.TestCase):
     def test_a_null_field_stays_null(self):
         """NULL is the one node there is only ever one of."""
         self.assertIs(basenodes.Shape().copy().geometry, node.NULL)
+
+
+class TestACopiedChildListSaysWhenItChanges(unittest.TestCase):
+    """A child list is observable so that what is built on a node learns of an
+    edit; the copy's list is as observable as the original's."""
+
+    def heard(self, parent):
+        field = protofunctions.getField(parent, 'children')
+        heard = []
+
+        def receive(value=None):
+            heard.append(value)
+
+        dispatcher.connect(receive, signal=('set', field), sender=parent, weak=False)
+        parent.children.append(basenodes.Transform())
+        return heard
+
+    def test_the_original_says_so(self):
+        self.assertEqual(len(self.heard(basenodes.Group(children=[basenodes.Transform()]))), 1)
+
+    def test_a_copy_says_so_too(self):
+        copied = basenodes.Group(children=[basenodes.Transform()]).copy()
+        self.assertEqual(len(self.heard(copied)), 1)
+
+    def test_a_copy_of_an_empty_list_says_so(self):
+        self.assertEqual(len(self.heard(basenodes.Group().copy())), 1)
 
 
 class TestANodeReachedTwice(unittest.TestCase):

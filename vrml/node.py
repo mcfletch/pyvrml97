@@ -155,7 +155,14 @@ class Node(object):
         copier.use(self, newNode)
         for each_field in getFields(self):
             if each_field.fhas(self):
-                newNode.__dict__[each_field.name] = each_field.copy(self, copier)
+                copied = each_field.copy(self, copier)
+                if isinstance(each_field, _MFNode):
+                    # Through the field, so the copy's list is the observable
+                    # list a node's children are and not the plain list
+                    # copyValue answers.
+                    each_field.fset(newNode, copied, notify=0)
+                else:
+                    newNode.__dict__[each_field.name] = copied
         return newNode
 
     def toString(self, **namedargs: Any) -> Any:
