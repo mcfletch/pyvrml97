@@ -86,9 +86,11 @@ class TestCopyingGoesAllTheWayDown(unittest.TestCase):
 
 class TestACopiedChildListSaysWhenItChanges(unittest.TestCase):
     """A child list is observable so that what is built on a node learns of an
-    edit; the copy's list is as observable as the original's."""
+    edit; the copy's list is as observable as the original's, and each list
+    speaks for its own node."""
 
-    def heard(self, parent):
+    def listen(self, parent):
+        """The ``set`` signals ``parent``'s child list sends, as a list of values."""
         field = protofunctions.getField(parent, 'children')
         heard = []
 
@@ -96,18 +98,64 @@ class TestACopiedChildListSaysWhenItChanges(unittest.TestCase):
             heard.append(value)
 
         dispatcher.connect(receive, signal=('set', field), sender=parent, weak=False)
-        parent.children.append(basenodes.Transform())
         return heard
 
+    def group(self):
+        return basenodes.Group(children=[basenodes.Transform(), basenodes.Transform()])
+
     def test_the_original_says_so(self):
-        self.assertEqual(len(self.heard(basenodes.Group(children=[basenodes.Transform()]))), 1)
+        original = self.group()
+        heard = self.listen(original)
+        original.children.append(basenodes.Transform())
+        self.assertEqual(len(heard), 1)
 
-    def test_a_copy_says_so_too(self):
-        copied = basenodes.Group(children=[basenodes.Transform()]).copy()
-        self.assertEqual(len(self.heard(copied)), 1)
+    def test_a_copy_says_so_when_a_child_is_added(self):
+        copied = self.group().copy()
+        heard = self.listen(copied)
+        copied.children.append(basenodes.Transform())
+        self.assertEqual(len(heard), 1)
 
-    def test_a_copy_of_an_empty_list_says_so(self):
-        self.assertEqual(len(self.heard(basenodes.Group().copy())), 1)
+    def test_a_copy_says_so_when_a_child_is_removed(self):
+        copied = self.group().copy()
+        heard = self.listen(copied)
+        copied.children.remove(copied.children[0])
+        self.assertEqual(len(heard), 1)
+        self.assertEqual(len(copied.children), 1)
+
+    def test_an_edit_of_the_copy_is_not_heard_from_the_original(self):
+        original = self.group()
+        copied = original.copy()
+        heard = self.listen(original)
+        copied.children.append(basenodes.Transform())
+        self.assertEqual(heard, [])
+        self.assertEqual(len(original.children), 2)
+
+    def test_an_edit_of_the_original_is_not_heard_from_the_copy(self):
+        original = self.group()
+        copied = original.copy()
+        heard = self.listen(copied)
+        original.children.append(basenodes.Transform())
+        self.assertEqual(heard, [])
+        self.assertEqual(len(copied.children), 2)
+
+    def test_the_copys_children_are_those_of_the_original_in_order(self):
+        original = self.group()
+        copied = original.copy()
+        self.assertEqual([type(child) for child in copied.children],
+                         [type(child) for child in original.children])
+
+    def test_a_list_the_copy_never_set_says_so_too(self):
+        """An empty list is not copied, so the copy's comes from the field's default."""
+        copied = basenodes.Group().copy()
+        heard = self.listen(copied)
+        copied.children.append(basenodes.Transform())
+        self.assertEqual(len(heard), 1)
+
+    def test_the_children_of_a_copy_point_at_the_scene_of_the_original(self):
+        inner = basenodes.Transform()
+        scene = SceneGraph(children=[basenodes.Group(children=[inner])])
+        copied = scene.children[0].copy()
+        self.assertIs(protofunctions.root(copied.children[0]), scene)
 
 
 class TestANodeReachedTwice(unittest.TestCase):
