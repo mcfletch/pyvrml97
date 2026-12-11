@@ -41,6 +41,41 @@ class TestLinear(unittest.TestCase):
         self.assertTrue(np.allclose(found, [(1, 1), (2, 2)]))
 
 
+class TestOneSmallValue(unittest.TestCase):
+    """A value of a few numbers, worked out a number at a time, is what the array arithmetic gives"""
+
+    def test_a_value_is_the_straight_mix_of_the_keys_either_side(self):
+        chance = np.random.default_rng(7)
+        keys = np.sort(chance.random(6))
+        for width in (2, 3, 4):
+            values = chance.random((6, width)).astype('f')
+            for fraction in (-0.5, 0.0, 0.2, 0.55, float(keys[2]), 0.9, 1.5):
+                expected = [np.interp(fraction, keys, values[:, column].astype('d')) for column in range(width)]
+                found = ip.linear(keys, values, fraction)
+                self.assertEqual((found.shape, found.dtype), ((width,), np.dtype('d')))
+                self.assertTrue(np.allclose(found, expected, rtol=0.0, atol=1e-12))
+
+    def test_an_orientation_is_that_share_of_the_arc_between_the_keys(self):
+        chance = np.random.default_rng(11)
+        for _ in range(100):
+            rotations = chance.normal(size=(2, 4))
+            share = float(chance.random())
+            a, b = (np.append(r[:3] / np.linalg.norm(r[:3]) * math.sin(r[3] / 2.0), math.cos(r[3] / 2.0)) for r in rotations)
+            b = -b if a @ b < 0 else b
+            angle = math.acos(min(1.0, float(a @ b)))
+            expected = (math.sin((1 - share) * angle) * a + math.sin(share * angle) * b) / math.sin(angle)
+            found = ip.quaternion_of(ip.orientation([0.0, 1.0], rotations, share))
+            self.assertAlmostEqual(abs(float(found @ expected)), 1.0, places=12)
+
+    def test_an_orientation_between_two_equal_rotations_is_that_rotation(self):
+        found = ip.orientation([0.0, 1.0], [(0, 2, 0, 0.5), (0, 1, 0, 0.5)], 0.3)
+        self.assertTrue(np.allclose(found, (0, 1, 0, 0.5)))
+
+    def test_no_turn_is_given_about_z(self):
+        found = ip.orientation([0.0, 1.0], [(0, 0, 0, 0), (1, 0, 0, 0)], 0.5)
+        self.assertEqual(found.tolist(), [0.0, 0.0, 1.0, 0.0])
+
+
 class TestSpline(unittest.TestCase):
     KEYS = (0.0, 0.3, 0.7, 1.0)
     VALUES = np.array([0.0, 2.0, -1.0, 4.0])

@@ -17,12 +17,18 @@ and values (ISO/IEC 19775-1, 19.2):
 
 Rotations are X3D's (axis x, y, z, angle in radians); quaternions are
 (x, y, z, w).
+
+A scene calls :func:`linear` and :func:`orientation` once a frame for each
+interpolator that is running, with a value of two to four numbers, so for one
+such value they work on Python floats: an array operation on three numbers
+costs more than the three it does.
 """
 
 from __future__ import annotations
 
 import colorsys
 import math
+from collections.abc import Sequence
 from typing import Any, NamedTuple, Optional
 
 import numpy as np
@@ -47,10 +53,11 @@ def segment(keys: ArrayLike, fraction: float) -> "tuple[int, float]":
         return 0, 0.0
     if fraction >= found[-1]:
         return len(found) - 2, 1.0
-    index = int(np.searchsorted(found, fraction, side='right')) - 1
+    index = int(found.searchsorted(fraction, side='right')) - 1
     index = min(max(index, 0), len(found) - 2)
-    span = found[index + 1] - found[index]
-    return index, float((fraction - found[index]) / span) if span > 0 else 0.0
+    low, high = found[index:index + 2].tolist()
+    span = high - low
+    return index, (fraction - low) / span if span > 0 else 0.0
 
 
 def _per_key(values: ArrayLike, count: int, per_key: int) -> np.ndarray:
@@ -61,14 +68,20 @@ def _per_key(values: ArrayLike, count: int, per_key: int) -> np.ndarray:
 
 def linear(keys: ArrayLike, values: ArrayLike, fraction: float, per_key: int = 1) -> np.ndarray:
     """The value (or run of `per_key` values) a fraction names, straight between keys"""
-    count = len(np.asarray(keys).ravel())
-    runs = _per_key(values, count, per_key)
+    given = np.asarray(values, dtype=np.float64)
+    count = np.asarray(keys).size
+    if per_key == 1 and given.ndim == 2 and len(given) == count > 1:
+        index, s = segment(keys, fraction)
+        a, b = given[index:index + 2].tolist()
+        rest = 1.0 - s
+        return np.array([x * rest + y * s for x, y in zip(a, b)])
+    runs = _per_key(given, count, per_key)
     index, s = segment(keys, fraction)
     if count < 2:
         found = runs[0]
     else:
         found = runs[index] * (1.0 - s) + runs[index + 1] * s
-    shape: Any = np.asarray(values).shape[1:] if per_key == 1 else (per_key,) + np.asarray(values).shape[1:]
+    shape: Any = given.shape[1:] if per_key == 1 else (per_key,) + given.shape[1:]
     return np.asarray(found).reshape(shape)
 
 
@@ -78,8 +91,8 @@ def orientation(keys: ArrayLike, rotations: ArrayLike, fraction: float) -> np.nd
     index, s = segment(keys, fraction)
     if len(found) < 2:
         return found[0].copy()
-    turned = slerp(quaternion_of(found[index]), quaternion_of(found[index + 1]), s)
-    return rotation_of(turned)
+    a, b = found[index:index + 2].tolist()
+    return np.array(_rotation(*_between(_quaternion(*a), _quaternion(*b), s)))
 
 
 def colour(keys: ArrayLike, colours: ArrayLike, fraction: float) -> np.ndarray:
@@ -259,25 +272,35 @@ def ease(keys: ArrayLike, pairs: ArrayLike, fraction: float) -> float:
 def quaternion_of(rotation: ArrayLike) -> np.ndarray:
     """A rotation (axis, angle) as a unit quaternion (x, y, z, w)"""
     found = np.asarray(rotation, dtype=np.float64).ravel()
-    axis = found[:3]
-    length = np.linalg.norm(axis)
-    axis = axis / length if length > 0 else np.array([0.0, 0.0, 1.0])
-    half = float(found[3]) / 2.0
-    return np.concatenate([axis * math.sin(half), [math.cos(half)]])
+    return np.array(_quaternion(*found[:4].tolist()))
+
+
+def _quaternion(x: float, y: float, z: float, angle: float) -> "tuple[float, float, float, float]":
+    length = math.sqrt(x * x + y * y + z * z)
+    if length > 0:
+        x, y, z = x / length, y / length, z / length
+    else:
+        x, y, z = 0.0, 0.0, 1.0
+    half = angle / 2.0
+    sine = math.sin(half)
+    return x * sine, y * sine, z * sine, math.cos(half)
 
 
 def rotation_of(quaternion: ArrayLike) -> np.ndarray:
     """A unit quaternion (x, y, z, w) as a rotation (axis, angle), the angle in [0, pi]"""
-    found = np.asarray(quaternion, dtype=np.float64)
-    found = found / np.linalg.norm(found)
-    if found[3] < 0:
-        found = -found
-    angle = 2.0 * math.acos(min(1.0, max(-1.0, found[3])))
-    axis = found[:3]
-    length = np.linalg.norm(axis)
+    return np.array(_rotation(*np.asarray(quaternion, dtype=np.float64).tolist()))
+
+
+def _rotation(x: float, y: float, z: float, w: float) -> "tuple[float, float, float, float]":
+    size = math.sqrt(x * x + y * y + z * z + w * w)
+    x, y, z, w = x / size, y / size, z / size, w / size
+    if w < 0:
+        x, y, z, w = -x, -y, -z, -w
+    angle = 2.0 * math.acos(min(1.0, max(-1.0, w)))
+    length = math.sqrt(x * x + y * y + z * z)
     if length < 1e-12:
-        return np.array([0.0, 0.0, 1.0, 0.0])
-    return np.concatenate([axis / length, [angle]])
+        return 0.0, 0.0, 1.0, 0.0
+    return x / length, y / length, z / length, angle
 
 
 def compose(a: np.ndarray, b: np.ndarray) -> np.ndarray:
@@ -312,17 +335,24 @@ def _exp(v: np.ndarray) -> np.ndarray:
 
 def slerp(a: np.ndarray, b: np.ndarray, t: float) -> np.ndarray:
     """The unit quaternion `t` of the way from `a` to `b` along the shorter arc"""
-    cosine = float(np.dot(a, b))
+    return np.array(_between(np.asarray(a, dtype=np.float64).tolist(),
+                             np.asarray(b, dtype=np.float64).tolist(), t))
+
+
+def _between(a: Sequence[float], b: Sequence[float], t: float) -> "tuple[float, float, float, float]":
+    ax, ay, az, aw = a
+    bx, by, bz, bw = b
+    cosine = ax * bx + ay * by + az * bz + aw * bw
     if cosine < 0:
-        b, cosine = -b, -cosine
-    found: np.ndarray
+        bx, by, bz, bw, cosine = -bx, -by, -bz, -bw, -cosine
     if cosine > 1.0 - 1e-9:
-        found = a + (b - a) * t
-        found = found / np.linalg.norm(found)
-    else:
-        angle = math.acos(cosine)
-        found = (math.sin((1 - t) * angle) * a + math.sin(t * angle) * b) / math.sin(angle)
-    return found
+        x, y, z, w = ax + (bx - ax) * t, ay + (by - ay) * t, az + (bz - az) * t, aw + (bw - aw) * t
+        length = math.sqrt(x * x + y * y + z * z + w * w)
+        return x / length, y / length, z / length, w / length
+    angle = math.acos(cosine)
+    sine = math.sin(angle)
+    first, second = math.sin((1 - t) * angle) / sine, math.sin(t * angle) / sine
+    return first * ax + second * bx, first * ay + second * by, first * az + second * bz, first * aw + second * bw
 
 
 class SquadCurve(NamedTuple):
