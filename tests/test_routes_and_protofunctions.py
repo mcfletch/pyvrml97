@@ -267,6 +267,29 @@ class TestFieldsOnAPrototype(unittest.TestCase):
                                     'translation_changed'),
             protofunctions.getField(basenodes.Transform, 'translation'))
 
+    def test_a_name_found_by_another_is_not_searched_for_again(self):
+        """A ROUTE to `set_translation` asks at every event it forwards."""
+        held = type('Held', (node.Node,), {'PROTO': 'Held', 'x': field.newField('x', 'SFFloat', 1, 0.0)})
+        self.assertIs(protofunctions.getField(held, 'set_x'), held.x)
+        searched = protofunctions.getFields
+        protofunctions.getFields = lambda *_given, **_named: self.fail('the fields were searched again')
+        try:
+            self.assertIs(protofunctions.getField(held, 'set_x'), held.x)
+        finally:
+            protofunctions.getFields = searched
+
+    def test_a_field_declared_later_takes_the_name_from_the_one_found_by_it(self):
+        held = type('Held', (node.Node,), {'PROTO': 'Held', 'x': field.newField('x', 'SFFloat', 1, 0.0)})
+        self.assertIs(protofunctions.getField(held, 'set_x'), held.x)
+        later = field.newEvent('set_x', 'SFFloat')
+        protofunctions.addField(held, later)
+        self.assertIs(protofunctions.getField(held, 'set_x'), later)
+        protofunctions.removeField(held, 'set_x')
+        self.assertIs(protofunctions.getField(held, 'set_x'), held.x)
+        protofunctions.removeField(held, 'x')
+        with self.assertRaises(AttributeError):
+            protofunctions.getField(held, 'set_x')
+
     def test_a_name_nothing_declares_says_which_prototype(self):
         with self.assertRaises(AttributeError) as caught:
             protofunctions.getField(basenodes.Transform, 'nosuchfield')

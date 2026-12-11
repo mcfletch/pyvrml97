@@ -164,31 +164,56 @@ def getField(cls: object, field: str) -> FieldOrEvent:
     """
     cls = _getcls(cls)
     try:
-        found = getattr(cls, field)
-    except (AttributeError, KeyError):
-        # OK, may be a space-prefixed name...
-        for fieldObject in getFields(cls):
-            if fieldObject.name == field:
-                return fieldObject
-        # OK, may be an event with space-prefixed name
-        for eventObject in getFields(cls, 1):
-            if eventObject.name == field:
-                return eventObject
-        # OK, may be one of the "component" events
-        # of a field...
-        if field.startswith("set_"):
-            return getField(cls, field[4:])
-        elif field.endswith("_changed"):
-            return getField(cls, field[:-8])
-    else:
-        if isinstance(found, fieldmodule.AliasField):
-            return getField(cls, found.target)
-        if isinstance(found, (fieldmodule.Field, fieldmodule.Event)):
-            return found
+        found = getattr(cls, field, _ABSENT)
+    except KeyError:
+        found = _ABSENT
+    if isinstance(found, fieldmodule.AliasField):
+        return getField(cls, found.target)
+    if isinstance(found, (fieldmodule.Field, fieldmodule.Event)):
+        return found
+    if found is _ABSENT:
+        named = _by_another_name(cls, field)
+        if named is not None:
+            return named
     raise AttributeError(
         """The prototype %s does not define a field named %s"""
         % (protoName(cls), field)
     )
+
+
+#: What :func:`getField` reads for a name the class has no attribute of.
+_ABSENT = object()
+
+
+def _by_another_name(cls: type, name: str) -> 'FieldOrEvent | None':
+    """The field or event ``name`` stands for where ``cls`` has no attribute of that name, or None.
+
+    Kept for each class against the same stamp as :func:`getFields`: a ROUTE
+    to ``set_translation`` asks at every event it forwards.
+    """
+    stamp = _stamp(cls)
+    held = _NAMED.get(cls)
+    if held is None:
+        held = _NAMED[cls] = {}
+    found = held.get(name)
+    if found is not None and found[0] == stamp:
+        return found[1]
+    answer: 'FieldOrEvent | None' = None
+    # A storage name that is not the attribute's, as a space-prefixed one,
+    # of a field and then of an event.
+    for events in (0, 1):
+        answer = next((each for each in getFields(cls, events) if each.name == name), None)
+        if answer is not None:
+            break
+    else:
+        # One of the "component" events of a field.
+        if name.startswith("set_"):
+            answer = getField(cls, name[4:])
+        elif name.endswith("_changed"):
+            answer = getField(cls, name[:-8])
+    if answer is not None:
+        held[name] = (stamp, answer)
+    return answer
 
 
 #: Moved by addField and removeField; part of what a class's fields are held against.
@@ -198,6 +223,14 @@ _declarations = 0
 #: cannot say.
 _FOUND: "weakref.WeakKeyDictionary[type, dict[int, tuple[tuple[int, tuple[int, ...]], list[Any]]]]" = (
     weakref.WeakKeyDictionary())
+#: What :func:`_by_another_name` found for each class, by name, with the stamp it was found against.
+_NAMED: "weakref.WeakKeyDictionary[type, dict[str, tuple[tuple[int, tuple[int, ...]], Any]]]" = (
+    weakref.WeakKeyDictionary())
+
+
+def _stamp(cls: type) -> 'tuple[int, tuple[int, ...]]':
+    """What a class's fields are held against: the count addField and removeField move, and the number of attributes of each class of its MRO."""
+    return (_declarations, tuple([len(klass.__dict__) for klass in cls.__mro__]))
 
 
 @overload
@@ -219,7 +252,7 @@ def getFields(cls: object, events: int=0) -> 'list[fieldmodule.Field] | list[fie
     """
     cls = _getcls(cls)
     held = _FOUND.get(cls)
-    stamp = (_declarations, tuple(len(klass.__dict__) for klass in cls.__mro__))
+    stamp = _stamp(cls)
     found = held.get(events) if held is not None else None
     if found is not None and found[0] == stamp:
         return list(found[1])
