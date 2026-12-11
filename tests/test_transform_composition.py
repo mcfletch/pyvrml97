@@ -12,6 +12,7 @@ is written in to being the right one.
 """
 
 import unittest
+from typing import ClassVar
 
 from vrml.arrays import allclose, array, dot, pi
 from vrml.vrml97 import transformmatrix
@@ -144,6 +145,64 @@ class TestLocalMatrices(unittest.TestCase):
                 translation=(1, 0, 0), parentMatrix=parent)
         found = moved(forward, (0, 0, 0))
         self.assertTrue(allclose(found, (1, 0, 0), 0, 1e-6), found)
+
+
+class TestTheMatricesOfAMovedAndTurnedNode(unittest.TestCase):
+    """A node with a translation and a rotation, as an animated limb has, is the
+    commonest pair asked for every frame."""
+
+    FIELDS: ClassVar[dict[str, tuple[float, ...]]] = dict(translation=(1.5, -2.0, 3.0), rotation=(0.0, 0.6, 0.8, 1.1))
+
+    def test_the_pair_is_the_composition_of_the_primitives(self):
+        translate, translate_back = transformmatrix.transMatrix(self.FIELDS['translation'])
+        turn, turn_back = transformmatrix.rotMatrix(self.FIELDS['rotation'])
+        forward, backward = transformmatrix.localMatrices(**self.FIELDS)
+        self.assertTrue(allclose(forward, dot(turn, translate), 0, 1e-12), forward)
+        self.assertTrue(allclose(backward, dot(translate_back, turn_back), 0, 1e-12), backward)
+
+    def test_a_point_goes_there_and_back(self):
+        forward, backward = transformmatrix.localMatrices(**self.FIELDS)
+        found = moved(backward, moved(forward, (0.25, 0.5, -1.0)))
+        self.assertTrue(allclose(found, (0.25, 0.5, -1.0), 0, 1e-12), found)
+
+    def test_a_rotation_alone_is_the_pair_of_its_matrices(self):
+        turn, turn_back = transformmatrix.rotMatrix(self.FIELDS['rotation'])
+        forward, backward = transformmatrix.localMatrices(rotation=self.FIELDS['rotation'])
+        self.assertTrue(allclose(forward, turn, 0, 1e-12), forward)
+        self.assertTrue(allclose(backward, turn_back, 0, 1e-12), backward)
+
+    def test_the_pair_is_made_with_no_matrix_for_each_primitive(self):
+        made = []
+        rotMatrix, transMatrix = transformmatrix.rotMatrix, transformmatrix.transMatrix
+        transformmatrix.rotMatrix = lambda source=None: made.append('rotation') or rotMatrix(source)
+        transformmatrix.transMatrix = lambda source=None: made.append('translation') or transMatrix(source)
+        try:
+            transformmatrix.localMatrices(**self.FIELDS)
+        finally:
+            transformmatrix.rotMatrix, transformmatrix.transMatrix = rotMatrix, transMatrix
+        self.assertEqual(made, [])
+
+    def test_the_inverse_is_made_when_asked_for_and_is_the_same_each_time(self):
+        pair = transformmatrix.localMatrices(**self.FIELDS)
+        self.assertEqual(len(pair), 2)
+        self.assertIs(pair[1], pair[True])
+        self.assertIs(pair[0], pair[False])
+        self.assertIs(pair[-1], pair[1])
+        self.assertIs(pair[-2], pair[0])
+        forward, backward = pair
+        self.assertIs(forward, pair[0])
+        self.assertIs(backward, pair[1])
+        self.assertRaises(IndexError, lambda: pair[2])
+
+    def test_a_centre_a_scale_or_a_scale_orientation_makes_the_general_pair(self):
+        for extra in (dict(center=(1, 0, 0)), dict(scale=(2, 1, 1)), dict(scaleOrientation=(0, 0, 1, 0.5))):
+            pair = transformmatrix.localMatrices(**self.FIELDS, **extra)
+            self.assertIsInstance(pair, tuple, extra)
+
+    def test_a_whole_turn_is_no_rotation(self):
+        forward, backward = transformmatrix.localMatrices(translation=(1, 2, 3), rotation=(0, 1, 0, 2 * pi))
+        self.assertTrue(allclose(moved(forward, (0, 0, 0)), (1, 2, 3), 0, 1e-12))
+        self.assertTrue(allclose(moved(backward, (1, 2, 3)), (0, 0, 0), 0, 1e-12))
 
 
 class TestTheProjections(unittest.TestCase):

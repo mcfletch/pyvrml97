@@ -13,6 +13,25 @@ from vrml.x3d.binding import Bindable
 __all__ = ['Bindable', 'LocalMatrices']
 
 
+def _fields_of(translate: bool, scale: bool, rotate: bool) -> tuple[str, ...]:
+    """The fields a local matrix pair made with these flags is made from."""
+    fields = []
+    if translate:
+        fields.append('translation')
+    if scale or rotate:
+        fields.append('center')
+    if scale:
+        fields.append('scale')
+        fields.append('scaleOrientation')
+    if rotate:
+        fields.append('rotation')
+    return tuple(fields)
+
+
+_FIELDS = {(translate, scale, rotate): _fields_of(translate, scale, rotate)
+           for translate in (False, True) for scale in (False, True) for rotate in (False, True)}
+
+
 class LocalMatrices:
     """The forward and inverse matrices of a Transform's own fields"""
 
@@ -39,23 +58,12 @@ class LocalMatrices:
             doConnect = False
             mHolder = holder.data
         if mHolder is None:
-            fields = []
-            if translate:
-                fields.append('translation')
-            if scale or rotate:
-                fields.append('center')
-            if scale:
-                fields.append('scale')
-                fields.append('scaleOrientation')
-            if rotate:
-                fields.append('rotation')
+            fields = _FIELDS[bool(translate), bool(scale), bool(rotate)]
             d = self.__dict__
-            forward, inverse = transformmatrix.localMatrices(
-                **dict([(k, d.get(k)) for k in fields])
-            )
+            pair = transformmatrix.localMatrices(**{k: d.get(k) for k in fields})
             if doConnect:
                 for k in fields:
                     holder.depend(self, k)
-            holder.data = (forward, inverse)
+            holder.data = pair
         return holder
 

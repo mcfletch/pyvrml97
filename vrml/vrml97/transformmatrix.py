@@ -22,10 +22,9 @@ make it the first item in the dot'ing.
 """
 from typing import Any
 import warnings
-# `from math import *` stood here too and supplied nothing: every free name in
-# this module -- array, dot, identity, pi -- comes from the array
-# implementation. Having both meant a checker saw numpy's `cos` land on
-# `math.cos` and so on, for names nothing here even uses.
+# Every free name in this module but these two -- array, dot, identity, pi --
+# comes from the array implementation.
+from math import cos, sin
 from vrml import arrays as ar
 try:
     from vrml.vrml97._transformmatrix_accel import (
@@ -137,6 +136,74 @@ def transformMatrices(
         compressMatrices( parentMatrix, C,SO, S1, SO1, R1, C1, T1)
     )
 
+class TurnedAndMoved:
+    """The (forward, inverse) pair of a rotation about the origin followed by a translation, indexed as a pair is.
+
+    The inverse is made from the forward matrix when it is first asked for: most frames ask a moving node for its forward matrix alone.
+    """
+
+    __slots__ = ('_forward', '_inverse')
+
+    def __init__(self, forward: Any) -> None:
+        self._forward = forward
+        self._inverse: Any = None
+
+    def inverse(self) -> Any:
+        """The matrix that undoes the forward one: its rotation transposed, the translation turned back by it."""
+        found = self._inverse
+        if found is None:
+            forward = self._forward
+            found = ar.zeros((4, 4))
+            found[:3, :3] = forward[:3, :3].T
+            found[3, 3] = 1.0
+            found[3, :3] = -ar.dot(forward[3, :3], found[:3, :3])
+            self._inverse = found
+        return found
+
+    def __getitem__(self, index: Any) -> Any:
+        if index == 0:
+            return self._forward
+        if index == 1:
+            return self.inverse()
+        return (self._forward, self.inverse())[index]
+
+    def __iter__(self) -> Any:
+        yield self._forward
+        yield self.inverse()
+
+    def __len__(self) -> int:
+        return 2
+
+
+def _turned_and_moved(translation: Any, center: Any, rotation: Any, scale: Any, scaleOrientation: Any) -> Any:
+    """:class:`TurnedAndMoved` of the fields where they declare a rotation and a translation and no more; None otherwise."""
+    if (rotation is None
+            or (center is not None and not center[0] == center[1] == center[2] == 0.0)
+            or (scale is not None and not scale[0] == scale[1] == scale[2] == 1.0)
+            or (scaleOrientation is not None and scaleOrientation[3] % TWOPI)):
+        return None
+    x, y, z, angle = rotation
+    if not angle % TWOPI:
+        return None
+    if x == y == z == 0.0:
+        y = 1.0
+    squared = x*x + y*y + z*z
+    if squared != 1.0:
+        length = squared ** .5
+        x, y, z = x/length, y/length, z/length
+    c, s = cos(angle), sin(angle)
+    t = 1-c
+    xs, ys, zs = x*s, y*s, z*s
+    xy, xz, yz = x*y*t, x*z*t, y*z*t
+    at = (0.0, 0.0, 0.0) if translation is None else (translation[0], translation[1], translation[2])
+    return TurnedAndMoved(ar.array([
+        x*x*t+c, xy+zs, xz-ys, 0.0,
+        xy-zs, y*y*t+c, yz+xs, 0.0,
+        xz+ys, yz-xs, z*z*t+c, 0.0,
+        *at, 1.0,
+    ], dtype='d').reshape(4, 4))
+
+
 def localMatrices(
         translation: Any = (0,0,0),
         center: Any = (0,0,0),
@@ -156,6 +223,9 @@ def localMatrices(
             'localMatrices ignores parentMatrix; the pair is the local one',
             DeprecationWarning, stacklevel=2,
         )
+    found = _turned_and_moved(translation, center, rotation, scale, scaleOrientation)
+    if found is not None:
+        return found
     T,T1 = transMatrix( translation )
     C,C1 = transMatrix( center )
     R,R1 = rotMatrix( rotation )
