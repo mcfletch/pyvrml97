@@ -194,8 +194,31 @@ class TestTheMatricesOfAMovedAndTurnedNode(unittest.TestCase):
         self.assertIs(backward, pair[1])
         self.assertRaises(IndexError, lambda: pair[2])
 
-    def test_a_centre_a_scale_or_a_scale_orientation_makes_the_general_pair(self):
-        for extra in (dict(center=(1, 0, 0)), dict(scale=(2, 1, 1)), dict(scaleOrientation=(0, 0, 1, 0.5))):
+    def test_a_rotation_about_a_centre_is_the_composition_of_the_primitives(self):
+        centre = (0.5, 2.0, -1.0)
+        translate, translate_back = transformmatrix.transMatrix(self.FIELDS['translation'])
+        turn, turn_back = transformmatrix.rotMatrix(self.FIELDS['rotation'])
+        pivot, pivot_back = transformmatrix.transMatrix(centre)
+        forward, backward = transformmatrix.localMatrices(center=centre, **self.FIELDS)
+        self.assertTrue(allclose(forward, dot(pivot_back, dot(turn, dot(pivot, translate))), 0, 1e-12), forward)
+        self.assertTrue(allclose(backward, dot(translate_back, dot(pivot_back, dot(turn_back, pivot))), 0, 1e-12), backward)
+        self.assertTrue(allclose(moved(forward, centre), (centre[0] + 1.5, centre[1] - 2.0, centre[2] + 3.0), 0, 1e-12))
+        self.assertTrue(allclose(moved(backward, moved(forward, (0.25, 0.5, -1.0))), (0.25, 0.5, -1.0), 0, 1e-12))
+
+    def test_a_rotation_about_a_centre_is_made_with_no_matrix_for_each_primitive(self):
+        made = []
+        rotMatrix, transMatrix = transformmatrix.rotMatrix, transformmatrix.transMatrix
+        transformmatrix.rotMatrix = lambda source=None: made.append('rotation') or rotMatrix(source)
+        transformmatrix.transMatrix = lambda source=None: made.append('translation') or transMatrix(source)
+        try:
+            pair = transformmatrix.localMatrices(center=(0.5, 2.0, -1.0), **self.FIELDS)
+        finally:
+            transformmatrix.rotMatrix, transformmatrix.transMatrix = rotMatrix, transMatrix
+        self.assertEqual(made, [])
+        self.assertNotIsInstance(pair, tuple)
+
+    def test_a_scale_or_a_scale_orientation_makes_the_general_pair(self):
+        for extra in (dict(scale=(2, 1, 1)), dict(scaleOrientation=(0, 0, 1, 0.5))):
             pair = transformmatrix.localMatrices(**self.FIELDS, **extra)
             self.assertIsInstance(pair, tuple, extra)
 

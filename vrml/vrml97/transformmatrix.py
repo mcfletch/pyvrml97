@@ -137,7 +137,7 @@ def transformMatrices(
     )
 
 class TurnedAndMoved:
-    """The (forward, inverse) pair of a rotation about the origin followed by a translation, indexed as a pair is.
+    """The (forward, inverse) pair of a rotation about a centre followed by a translation, indexed as a pair is.
 
     The inverse is made from the forward matrix when it is first asked for: most frames ask a moving node for its forward matrix alone.
     """
@@ -176,9 +176,8 @@ class TurnedAndMoved:
 
 
 def _turned_and_moved(translation: Any, center: Any, rotation: Any, scale: Any, scaleOrientation: Any) -> Any:
-    """:class:`TurnedAndMoved` of the fields where they declare a rotation and a translation and no more; None otherwise."""
+    """:class:`TurnedAndMoved` of the fields where they declare a rotation, about a centre or not, and a translation and no more; None otherwise."""
     if (rotation is None
-            or (center is not None and not center[0] == center[1] == center[2] == 0.0)
             or (scale is not None and not scale[0] == scale[1] == scale[2] == 1.0)
             or (scaleOrientation is not None and scaleOrientation[3] % TWOPI)):
         return None
@@ -195,12 +194,20 @@ def _turned_and_moved(translation: Any, center: Any, rotation: Any, scale: Any, 
     t = 1-c
     xs, ys, zs = x*s, y*s, z*s
     xy, xz, yz = x*y*t, x*z*t, y*z*t
-    at = (0.0, 0.0, 0.0) if translation is None else (translation[0], translation[1], translation[2])
+    r00, r01, r02 = x*x*t+c, xy+zs, xz-ys
+    r10, r11, r12 = xy-zs, y*y*t+c, yz+xs
+    r20, r21, r22 = xz+ys, yz-xs, z*z*t+c
+    ax, ay, az = (0.0, 0.0, 0.0) if translation is None else (translation[0], translation[1], translation[2])
+    if center is not None:
+        cx, cy, cz = center[0], center[1], center[2]
+        ax += cx - (cx*r00 + cy*r10 + cz*r20)
+        ay += cy - (cx*r01 + cy*r11 + cz*r21)
+        az += cz - (cx*r02 + cy*r12 + cz*r22)
     return TurnedAndMoved(ar.array([
-        x*x*t+c, xy+zs, xz-ys, 0.0,
-        xy-zs, y*y*t+c, yz+xs, 0.0,
-        xz+ys, yz-xs, z*z*t+c, 0.0,
-        *at, 1.0,
+        r00, r01, r02, 0.0,
+        r10, r11, r12, 0.0,
+        r20, r21, r22, 0.0,
+        ax, ay, az, 1.0,
     ], dtype='d').reshape(4, 4))
 
 
