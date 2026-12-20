@@ -47,6 +47,9 @@ else:
     _FieldHost = object
 
 MAX_INT = sys.maxsize
+#: The sequences and numbers a vector-like field takes without looking further.
+_PLAIN_SEQUENCES = (tuple, list)
+_NUMBERS = (float, int)
 
 DOUBLE_TYPE = arrays.typeCode(arrays.array([0], 'd'))
 FLOAT_TYPE = arrays.typeCode(arrays.array([0], 'f'))
@@ -507,6 +510,15 @@ class _SFVec(_FieldHost):
         """Default default value for vectors/colours"""
         return arrays.zeros(self.dimension, self.targetType)
 
+    def _of_a_value(self, value: Any) -> bool:
+        """Whether ``value`` is a flat tuple or list of as many numbers as one value of the field holds"""
+        if len(value) != self.length:
+            return False
+        for item in value:
+            if type(item) not in _NUMBERS:
+                return False
+        return True
+
     def coerce(self, value: Any) -> Any:
         """Base coercion mechanism for vector-like field types"""
         if isinstance(value, str):
@@ -521,6 +533,10 @@ class _SFVec(_FieldHost):
             if arrays.typeCode(value) not in self.acceptedTypes:
                 value = value.astype(self.targetType)
             value = value.reshape(self.dimension)
+        elif type(value) in _PLAIN_SEQUENCES and self._of_a_value(value):
+            # A tuple or list of numbers of the field's own shape, which is what a program that
+            # sets a position or a turn each frame hands over.
+            value = arrays.asarray(value, self.targetType).reshape(self.dimension)
         elif isinstance(value, field.SEQUENCE_TYPES):
             value = arrays.asarray([float(x) for x in collapse(value)], self.targetType)
             # Assigned, because `reshape` answers a new array rather than

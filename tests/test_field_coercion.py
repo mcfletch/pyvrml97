@@ -189,3 +189,39 @@ class TestAMatrix(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class TestAVectorSetEachFrame(unittest.TestCase):
+    """A position or a turn written as a tuple or list of numbers, the way a program moves a node every frame,
+    is read without flattening it."""
+
+    def test_a_tuple_of_numbers_is_not_flattened(self):
+        from unittest import mock
+        with mock.patch.object(fieldtypes, 'collapse', side_effect=AssertionError('flattened')):
+            got = fieldtypes.SFVec3f(name='translation').coerce((1.0, 2, 3.5))
+        self.assertEqual(list(got), [1.0, 2.0, 3.5])
+        self.assertEqual(got.shape, (3,))
+
+    def test_a_list_of_numbers_is_an_array_of_the_fields_type(self):
+        got = fieldtypes.SFRotation(name='rotation').coerce([0, 1, 0, 0.5])
+        self.assertEqual(list(got), [0.0, 1.0, 0.0, 0.5])
+        self.assertEqual(got.dtype, np.dtype(fieldtypes.SFRotation.targetType))
+
+    def test_a_value_of_the_wrong_length_is_refused_as_before(self):
+        with self.assertRaises(ValueError):
+            fieldtypes.SFVec3f(name='translation').coerce((1.0, 2.0))
+
+    def test_a_nested_sequence_and_text_numbers_are_still_read(self):
+        field = fieldtypes.SFVec3f(name='translation')
+        self.assertEqual(list(field.coerce([[1, 2, 3]])), [1.0, 2.0, 3.0])
+        self.assertEqual(list(field.coerce(('1', '2', '3'))), [1.0, 2.0, 3.0])
+
+    def test_a_flag_among_the_numbers_is_read_by_the_general_path(self):
+        self.assertEqual(list(fieldtypes.SFVec3f(name='v').coerce((True, 0, 0))), [1.0, 0.0, 0.0])
+
+    def test_each_value_is_an_array_of_its_own(self):
+        field = fieldtypes.SFVec3f(name='translation')
+        value = (1.0, 2.0, 3.0)
+        first, second = field.coerce(value), field.coerce(value)
+        first[0] = 9.0
+        self.assertEqual(second[0], 1.0)

@@ -325,3 +325,32 @@ class TestTransientPaths(unittest.TestCase):
         self.assertLess(len(source.builtOn), 1000)
         self.assertLess(len(leaf.localMatrices().builtOn), 1000)
         self.assertLess(len(base.children), 1000)
+
+
+class TestClearingWhatWasBuiltOn(unittest.TestCase):
+    """Moving a transform clears the holders built on its own; the list of them is pruned when one has gone."""
+
+    def built(self):
+        base = nodepath.NodePath() + [Transform(translation=(1, 0, 0))]
+        base.transformMatrix()
+        leaf = Transform(translation=(0, 2, 0))
+        paths = [base + [leaf] for _ in range(3)]
+        for path in paths:
+            path.transformMatrix()
+        key = (nodepath._MATRIX_NAMES[0], True, True, True)  # noqa: SLF001 the cache key transformMatrix stores under, to read its holder
+        return base, paths, CACHE.getHolder(base, key=key)
+
+    def test_a_clear_with_every_holder_alive_prunes_nothing(self):
+        from unittest import mock
+        _base, paths, source = self.built()
+        with mock.patch.object(type(source.builtOn), 'prune', side_effect=AssertionError('pruned')):
+            source.clear()
+        self.assertTrue(all(CACHE.getHolder(path, key=source.key).data is None for path in paths))
+
+    def test_a_clear_after_a_path_has_gone_prunes_it(self):
+        _base, paths, source = self.built()
+        before = len(source.builtOn)
+        del paths[0]
+        gc.collect()
+        source.clear()
+        self.assertLess(len(source.builtOn), before)

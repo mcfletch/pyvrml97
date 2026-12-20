@@ -251,12 +251,16 @@ class CacheHolder( object ):
             refs = holder.builtOn
             if not refs:
                 continue
+            gone = False
             for ref in refs:
                 built = ref()
-                if built is not None and built.data is not None:
+                if built is None:
+                    gone = True
+                elif built.data is not None:
                     built.data = None
                     todo.append( built )
-            refs.prune()
+            if gone:
+                refs.prune()
     def __call__( self, signal: Any=None, sender: Any=None ) -> "Optional[int]":  # noqa: ARG002 a weak reference's callback and a pydispatch receiver
         """Delete the cached value (this object)
 
