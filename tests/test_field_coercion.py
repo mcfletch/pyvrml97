@@ -9,6 +9,7 @@ which field it was and what it was given.
 the rest of each type's ways in, and the refusals.
 """
 
+from unittest import mock
 import unittest
 
 import numpy as np
@@ -196,7 +197,6 @@ class TestAVectorSetEachFrame(unittest.TestCase):
     is read without flattening it."""
 
     def test_a_tuple_of_numbers_is_not_flattened(self):
-        from unittest import mock
         with mock.patch.object(fieldtypes, 'collapse', side_effect=AssertionError('flattened')):
             got = fieldtypes.SFVec3f(name='translation').coerce((1.0, 2, 3.5))
         self.assertEqual(list(got), [1.0, 2.0, 3.5])

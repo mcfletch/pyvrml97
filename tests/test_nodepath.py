@@ -1,3 +1,4 @@
+from unittest import mock
 import gc
 import unittest
 from vrml.vrml97 import nodepath
@@ -341,7 +342,6 @@ class TestClearingWhatWasBuiltOn(unittest.TestCase):
         return base, paths, CACHE.getHolder(base, key=key)
 
     def test_a_clear_with_every_holder_alive_prunes_nothing(self):
-        from unittest import mock
         _base, paths, source = self.built()
         with mock.patch.object(type(source.builtOn), 'prune', side_effect=AssertionError('pruned')):
             source.clear()
