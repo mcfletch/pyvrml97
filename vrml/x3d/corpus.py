@@ -25,8 +25,8 @@ from collections.abc import Sequence
 
 from vrml.x3d.files import staged
 
-__all__ = ['ARCHIVES', 'directory', 'download', 'examples', 'extract', 'fetch', 'render_name',
-           'viewpoint_renders', 'with_references']
+__all__ = ['ARCHIVES', 'directory', 'download', 'examples', 'extract', 'fetch', 'published',
+           'render_name', 'viewpoint_renders', 'with_references']
 
 URL = 'https://www.web3d.org/x3d/content/examples/X3dExamples%s.zip'
 
@@ -84,6 +84,20 @@ def with_references(names: Sequence[str]) -> "list[str]":
     for name in names:
         found.extend(other for other in REFERENCES.get(name, ()) if other not in found)
     return found
+
+
+def published(name: str) -> str:
+    """An identifier of the archive Web3D publishes now, without downloading it
+
+    From the date and size its server gives, so two calls answer alike until
+    Web3D publishes another.
+    """
+    request = urllib.request.Request(URL % name, method='HEAD')  # noqa: S310 URL is the https constant above
+    with urllib.request.urlopen(request, timeout=60) as response:  # noqa: S310 the request above
+        given = [response.headers.get(header) for header in ('Last-Modified', 'Content-Length')]
+    if None in given:
+        raise ValueError("Web3D's server gives no date and size for the %s archive" % name)
+    return hashlib.sha256('\n'.join(given).encode('ascii')).hexdigest()[:16]
 
 
 def download(name: str, where: str) -> str:

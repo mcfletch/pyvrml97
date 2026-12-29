@@ -1,0 +1,78 @@
+name: X3D corpus
+
+# Every scene of Web3D's example archives in each encoding, once a week: 2 GB
+# of downloads, which the suite on each push does without. Web3D rebuilds the
+# archives as its examples change, and this is where a change is seen. Nothing
+# waits on it: neither a push nor a release.
+#
+# A run fails where the tests fail and where the archive could not be fetched,
+# in steps of their own. An archive that is not the one whose faults
+# `tests/fixtures/x3d-corpus-faults.json` records is a warning on the run.
+#
+# GitHub runs a schedule from the default branch only.
+
+on:
+  schedule:
+    - cron: '17 5 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: x3d-corpus
+  cancel-in-progress: false
+
+jobs:
+  corpus:
+    name: ${{ matrix.archive }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      # One at a time, so that Web3D's server sends one archive at a time.
+      max-parallel: 1
+      matrix:
+        # The archives `vrml.x3d.corpus.DIGESTS` names.
+        archive: [Basic, ConformanceNist, HumanoidAnimation, Vrml2Sourcebook, X3dForWebAuthors]
+    env:
+      ARCHIVE: ${{ matrix.archive }}
+      PYVRML97_X3D_CORPUS: ${{ github.workspace }}/x3d-corpus
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install
+        run: python -m pip install --upgrade pip . -r test-requirements.txt
+
+      - name: Which archive does Web3D publish?
+        id: published
+        run: |
+          found=$(python tools/fetch_x3d_corpus.py --published "$ARCHIVE") || {
+            echo "::error title=Tests not run::Web3D did not answer for the $ARCHIVE archive"
+            exit 1
+          }
+          echo "key=x3d-corpus-${found// /-}" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/cache@v4
+        with:
+          path: x3d-corpus/*.zip
+          key: ${{ steps.published.outputs.key }}
+
+      - name: Fetch the archive
+        run: |
+          python tools/fetch_x3d_corpus.py "$ARCHIVE" 2> messages.txt || {
+            cat messages.txt
+            echo "::error title=Tests not run::the $ARCHIVE archive could not be fetched"
+            exit 1
+          }
+          cat messages.txt
+          if grep -q 'has SHA-256' messages.txt; then
+            echo "::warning title=Archive changed::Web3D's $ARCHIVE archive is not the one whose faults are recorded"
+          fi
+
+      - name: Read every scene
+        run: python -m pytest -q -rs tests/test_x3d_corpus.py -k TestTheFetchedCorpus

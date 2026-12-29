@@ -4,13 +4,18 @@ The archives here are built in a temporary directory with the layout Web3D's
 have, so nothing is downloaded.
 """
 
+import importlib.util
+import io
 import os
+import re
 import zipfile
 
 import pytest
 
 from vrml.x3d import corpus
 
+TOOL = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+                    'tools', 'fetch_x3d_corpus.py')
 PREFIX = 'www.web3d.org/x3d/content/examples/ConformanceNist/'
 
 
@@ -112,3 +117,59 @@ class TestWeb3DsRenders:
 
     def test_a_scene_without_any(self, tmp_path):
         assert corpus.viewpoint_renders(str(tmp_path / 'nothing.x3d')) == {}
+
+
+class Response(io.BytesIO):
+    """What a HEAD request answers"""
+
+    def __init__(self, headers):
+        super().__init__()
+        self.headers = headers
+
+
+class TestWhatWeb3DPublishes:
+    """`published`, by which a cached archive is known to be the current one"""
+
+    def published(self, monkeypatch, headers):
+        asked = []
+
+        def answer(request, timeout):
+            assert timeout
+            asked.append((request.get_method(), request.full_url))
+            return Response(headers)
+        monkeypatch.setattr(corpus.urllib.request, 'urlopen', answer)
+        found = corpus.published('Basic')
+        assert asked == [('HEAD', corpus.URL % 'Basic')]
+        return found
+
+    def test_it_changes_with_the_archive(self, monkeypatch):
+        first = {'Last-Modified': 'Thu, 30 Jul 2026 06:32:47 GMT', 'Content-Length': '536576767'}
+        later = {**first, 'Last-Modified': 'Sun, 06 Dec 2026 16:04:54 GMT'}
+        found = self.published(monkeypatch, first)
+        assert re.fullmatch('[0-9a-f]{16}', found)
+        assert self.published(monkeypatch, dict(first)) == found
+        assert self.published(monkeypatch, later) != found
+
+    def test_an_answer_that_identifies_nothing_is_an_error(self, monkeypatch):
+        with pytest.raises(ValueError, match='Basic'):
+            self.published(monkeypatch, {})
+
+
+class TestTheTool:
+    def run(self, *arguments):
+        spec = importlib.util.spec_from_file_location('fetch_x3d_corpus', TOOL)
+        tool = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(tool)
+        return tool.main(list(arguments))
+
+    def test_published_downloads_nothing(self, monkeypatch, capsys):
+        monkeypatch.setattr(corpus, 'published', lambda name: 'id-of-' + name)
+        monkeypatch.setattr(corpus, 'fetch', None)
+        assert self.run('--published', 'Basic') == 0
+        assert capsys.readouterr().out == 'Basic id-of-Basic\n'
+
+    def test_an_archive_with_no_scenes_is_a_failure(self, monkeypatch):
+        monkeypatch.setattr(corpus, 'fetch', lambda *_arguments: {'Basic': 0})
+        assert self.run('Basic') == 1
+        monkeypatch.setattr(corpus, 'fetch', lambda *_arguments: {'Basic': 3})
+        assert self.run('Basic') == 0

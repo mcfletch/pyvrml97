@@ -665,7 +665,10 @@ Web3D rebuilds the archives as its examples change. ``corpus.DIGESTS`` holds
 the SHA-256 of the archives whose faults
 ``tests/fixtures/x3d-corpus-faults.json`` records, and ``fetch`` warns where
 the archive it has is a different one: the tests may then fail on changes in
-the scenes. The archives of late 2026 hold ClassicVRML translations with no
+the scenes. ``published(name)`` identifies the archive Web3D has now without
+downloading it. The ``X3D corpus`` workflow reads each archive with recorded
+faults every week, and warns of one that has changed.
+The archives of late 2026 hold ClassicVRML translations with no
 field values, which the tests compare by node types, nesting, names and routes.
 
 Regenerating the vocabulary
