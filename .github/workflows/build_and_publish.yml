@@ -11,7 +11,12 @@ jobs:
   build_wheels:
     name: Build wheels on ${{ matrix.os }}
     runs-on: ${{ matrix.os }}
+    # On develop, a macOS job that GitHub has no runner for does not fail the
+    # run. It would not fail for a broken build either, which `macos_wheels`
+    # does. A release needs every wheel, so on main each job counts.
+    continue-on-error: ${{ startsWith(matrix.os, 'macos') && github.ref == 'refs/heads/develop' }}
     strategy:
+      fail-fast: false
       matrix:
         # macos-latest is Apple Silicon (arm64) and macos-15-intel is x86_64.
         # An Intel Mac cannot run an arm64 wheel, so it needs one built on
@@ -33,6 +38,31 @@ jobs:
         with:
           name: cibw-wheels-${{ matrix.os }}-${{ strategy.job-index }}
           path: ./wheelhouse/*.whl
+
+  macos_wheels:
+    name: macOS wheels built, or had no runner
+    needs: build_wheels
+    if: ${{ !cancelled() && github.ref == 'refs/heads/develop' }}
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+    steps:
+      - name: Read the macOS jobs' results
+        env:
+          GH_TOKEN: ${{ github.token }}
+        # `bash` here is with pipefail: no answer from the API is a failure.
+        shell: bash
+        # A job no runner took has a runner_id of 0 and no steps.
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/jobs?per_page=100" --jq '
+            [.jobs[] | select(.name | startswith("Build wheels on macos"))]
+            | if length == 0 then "::error::no macOS job found" else .[] end
+            | if type == "string" then .
+              elif .conclusion == "success" then "\(.name): built"
+              elif (.runner_id // 0) == 0 and (.steps | length) == 0
+              then "::warning title=No runner::\(.name) was not run"
+              else "::error::\(.name): \(.conclusion)" end' | tee results.txt
+          ! grep -q '^::error' results.txt
 
   build_sdist:
     name: Build source distribution and wheel
