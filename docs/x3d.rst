@@ -239,6 +239,9 @@ What reading does:
   version (``url``, or ``description`` from X3D 4.0) is an error and is not
   read. Writing to a version whose node type has a declared field's name
   raises ``X3DWriteError``.
+- A node its parent has no field for is an error and is not in the scene. A
+  ``ROUTE`` to or from it is an error too and is left out, unless a ``USE``
+  puts the node elsewhere in the scene.
 - An ``IMPORT`` names a node an ``Inline``'s scene exports; routes to it
   wait in ``scene.pendingRoutes`` until
   ``builder.bind_imports(scene, inline, inlined)`` is called with the

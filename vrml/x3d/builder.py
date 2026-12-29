@@ -235,6 +235,8 @@ class SceneBuilder:
         #: (prototype, field, nodes, the number of nodes open where it began).
         self._proto_field: "list[tuple[_ProtoDefinition, Any, list[Any], int]]" = []
         self._problems: "list[LoadProblem]" = []
+        #: Whether a node has been refused by its parent, so may be in no graph.
+        self._refused = False
         self._scripts = 0
         self._unknown_types: "set[str]" = set()
         #: What a DEF name in the document's encoding matches, where the
@@ -345,7 +347,7 @@ class SceneBuilder:
             scene.protoTypes[name] = value
         scene.defNames.update(self._scope.defs)
         scene.children = self._body.roots
-        scene.routes = self._body.routes
+        scene.routes = self._placed_routes(self._body)
         scene.problems = self._problems
         binding.place_layers(scene)
         return scene
@@ -575,6 +577,7 @@ class SceneBuilder:
             containerField = parent.target[-1]
         name = self._container(parent, built, containerField)
         if name is None:
+            self._refused = True
             return
         if not isinstance(parent.node, node.PrototypedNode) and not self.dialect.has_field(
                 parent.type_name, name):
@@ -899,7 +902,7 @@ class SceneBuilder:
                              % definition.name)
             return cls
         body = definition.body or _Body(_Scope(definition.scope))
-        template = SceneGraph(children=body.roots, routes=body.routes)
+        template = SceneGraph(children=body.roots, routes=self._placed_routes(body))
         template.defNames.update(body.scope.defs)
         template.protoTypes.update(body.scope.protos)
         first = body.roots[0] if body.roots else None
@@ -943,6 +946,28 @@ class SceneBuilder:
         self._body.routes.append(made)
         return made
 
+    def _placed_routes(self, body: _Body) -> "list[Any]":
+        """The routes of `body` whose ends are both in its graph
+
+        A node its parent refused is not in the graph unless a USE placed it
+        elsewhere. Each route left out for one is reported.
+        """
+        if not self._refused or not body.routes:
+            return body.routes
+        placed = _nodes_under(body.roots)
+        kept = []
+        for each in body.routes:
+            absent = [protofunctions.defName(end) for end in (each.source, each.destination)
+                      if end not in placed]
+            if absent:
+                self.problem('error', 'ROUTE from %s.%s to %s.%s: %s is not in the scene' % (
+                    protofunctions.defName(each.source), each.sourceField,
+                    protofunctions.defName(each.destination), each.destinationField,
+                    ', '.join(absent)))
+            else:
+                kept.append(each)
+        return kept
+
     def _route_field(self, target: Any, name: str, end: str) -> "str | None":
         type_name = protofunctions.protoName(target)
         current = self._current_name(target, type_name, name)
@@ -985,6 +1010,25 @@ class SceneBuilder:
         if self._lookup(localDEF) is None:
             self.problem('error', 'EXPORT of %r, which no DEF names' % localDEF)
         self.scene.exports.append(ExportInfo(localDEF=localDEF, AS=AS or localDEF))
+
+
+def _nodes_under(roots: "Sequence[Any]") -> "set[Any]":
+    """`roots` and every node their node fields hold, at any depth"""
+    found: "set[Any]" = set()
+    waiting = [root for root in roots if root]
+    while waiting:
+        each = waiting.pop()
+        if each in found:
+            continue
+        found.add(each)
+        for declared in protofunctions.getFields(each):
+            if isinstance(declared, node.MFNode):
+                waiting.extend(held for held in declared.fget(each) if held)
+            elif isinstance(declared, node.SFNode):
+                held = declared.fget(each)
+                if held:
+                    waiting.append(held)
+    return found
 
 
 def _node_field(target: Any, name: str) -> Any:

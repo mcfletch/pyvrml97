@@ -596,6 +596,40 @@ class TestRoutes(unittest.TestCase):
         built.export('Nobody')
         self.assertEqual(len(problems(built.end_document(), 'error')), 1)
 
+    def refused_clock(self, reused=False):
+        """A document whose Shape is given a TimeSensor, which a Shape does not hold, with a route from it"""
+        built = Built()
+        built.node('Shape', children=[lambda: built.node('TimeSensor', DEF='CLOCK')])
+        built.node('PositionInterpolator', DEF='MOVE')
+        built.route('CLOCK', 'fraction_changed', 'MOVE', 'set_fraction')
+        if reused:
+            built.node('TimeSensor', USE='CLOCK')
+        return built.end_document()
+
+    def test_a_route_of_a_refused_node_is_reported_and_left_out(self):
+        scene = self.refused_clock()
+        self.assertEqual(list(scene.routes), [])
+        self.assertEqual([p.message for p in problems(scene, 'error')], [
+            'Shape has no field that holds a TimeSensor',
+            'ROUTE from CLOCK.fraction_changed to MOVE.set_fraction: CLOCK is not in the scene',
+        ])
+        for encoding in sorted(writers.WRITERS):
+            with self.subTest(encoding=encoding):
+                self.assertNotIn('ROUTE', writers.write(scene, encoding))
+
+    def test_a_refused_node_used_elsewhere_keeps_its_route(self):
+        scene = self.refused_clock(reused=True)
+        self.assertEqual(len(scene.routes), 1)
+        self.assertIn('ROUTE', writers.write(scene, 'xml'))
+
+    def test_a_route_of_a_node_refused_in_a_prototype_body_is_left_out(self):
+        scene = loads('''<X3D profile='Full' version='4.0'><Scene><ProtoDeclare name='P'><ProtoBody>
+            <Group><Shape><TimeSensor DEF='CLOCK'/></Shape><PositionInterpolator DEF='MOVE'/></Group>
+            <ROUTE fromNode='CLOCK' fromField='fraction_changed' toNode='MOVE' toField='set_fraction'/>
+            </ProtoBody></ProtoDeclare></Scene></X3D>''')
+        self.assertEqual(list(protofunctions.getSceneGraph(scene.protoTypes['P']).routes), [])
+        self.assertNotIn('ROUTE', writers.write(scene, 'xml'))
+
 
 class TestPrototypes(unittest.TestCase):
     def declare(self, built):
