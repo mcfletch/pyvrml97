@@ -4,14 +4,14 @@
   "translation-export-import": "The converter writes X3D's EXPORT and IMPORT statements as a block, 'EXPORT { ... }', which no encoding has.",
   "translation-syntax": "The translation does not parse: the converter leaves out a field name before a node (CollidableShape's shape, SpatialSound's children), writes an SFString without quotes (language GLSL), repeats a field for each node of a list (trimmingContour), or the file is cut short.",
   "not-vrml97": "Not VRML97: VRML 1.0, Lattice XVL nodes, or node types of one browser's own (NurbsSurface, CoordinateDeformer, KbdSensor, Torus, PolygonBackground).",
-  "content-faults": "The scene's own content is wrong: a ROUTE, USE or IS naming a node or field it does not have, or one of another type or access; a field given more nodes than it holds; a Script declaring a field its node type has; a value its field type cannot take.",
+  "content-faults": "The scene's own content is wrong: a ROUTE, USE or IS naming a node or field it does not have (TimeSensor's cycleComplete and cycleCompleteTime are not in X3D 4.1's object model), a USE before its DEF, or one of another type or access; a field given more nodes than it holds; a Script declaring a field its node type has; a value its field type cannot take.",
   "translation-unreadable": "The translation into this encoding does not read (a syntax error from one of the faults above), so nothing of it compares with the .x3d.",
   "translation-metadata-doubled": "The ClassicVRML converter writes a nested MetadataSet's children twice.",
-  "translation-differs": "The translation says something other than the .x3d beside it: a field dropped (WorldInfo info and title, farDistance, HAnimHumanoid version), an IS connection commented out, an empty string dropped from an MFString, whitespace changed in a Script's source, a declaration's type changed (MFDouble to MFFloat), a header's version or profile changed, or a different revision of the scene.",
+  "translation-differs": "The translation says something other than the .x3d beside it: a field dropped (WorldInfo info and title, farDistance, HAnimHumanoid version, a light's direction), HAnimHumanoid's fields written into its info, a node moved to another field, an IS connection commented out, an empty string dropped from an MFString, whitespace changed in a Script's source, a declaration's type changed (MFDouble to MFFloat), a header's version or profile changed, or a different revision of the scene.",
   "binary-attribute-names": "The .x3db does not decode to the scene beside it: its attributes come out with other names and values. vrml.x3d.fivocabulary numbers attribute names past 53 by inference, since no edition of table A.3 publishes the files' numbering; a published numbering would settle it.",
   "schema-file-values": "Written as 4.1, the scene carries a value of its own that the 4.1 schema refuses: an enumeration value or component of another version or browser, a number out of range, a required attribute it lacks, a DEF it repeats, or a node where the schema allows none.",
   "version-upgrade-conflict": "Written as 4.1, a 3.x Script's declaration takes the name of a field 4.x gives Script (description), with another type or access.",
-  "schema-content-model": "The 4.1 schema's content model refuses a node the field allows: PointSet's normal.",
+  "schema-content-model": "The 4.1 schema's content model refuses a node the field allows: PointSet's normal, a Shape's InlineGeometry.",
   "self-declared-invalid": "The scene says in its meta 'error' that it is not valid: a Transform both connected by IS and given children."
  },
  "faults": [
@@ -167,12 +167,6 @@
   },
   {
    "check": "encoding",
-   "path": "www.web3d.org/x3d/content/examples/Basic/DistributedInteractiveSimulation/DISEntityPrototypes.x3dv",
-   "reason": "translation-differs",
-   "fails": "children[0].title: 'DISEntityPrototypes.x3d' != ''"
-  },
-  {
-   "check": "encoding",
    "path": "www.web3d.org/x3d/content/examples/Basic/DistributedInteractiveSimulation/ExternProtoDeclareDefinitions.json",
    "reason": "translation-differs",
    "fails": "children[2].children[0].geometry.string: length 6 != 5"
@@ -191,12 +185,6 @@
   },
   {
    "check": "encoding",
-   "path": "www.web3d.org/x3d/content/examples/Basic/Followers/RoomDesired.x3dv",
-   "reason": "translation-differs",
-   "fails": "children[0].title: 'RoomDesired.x3d' != ''"
-  },
-  {
-   "check": "encoding",
    "path": "www.web3d.org/x3d/content/examples/Basic/Geospatial/A3_GeoInline.x3dv",
    "reason": "translation-unreadable",
    "fails": "children[1].children: 1 nodes != 0"
@@ -209,12 +197,6 @@
   },
   {
    "check": "encoding",
-   "path": "www.web3d.org/x3d/content/examples/Basic/Geospatial/GeospatialCoordinateAxesNsewExample.x3dv",
-   "reason": "translation-differs",
-   "fails": "children[0].title: 'GeospatialCoordinateAxesNsewExample.x3d'"
-  },
-  {
-   "check": "encoding",
    "path": "www.web3d.org/x3d/content/examples/Basic/Geospatial/TripsModel.x3dv",
    "reason": "translation-metadata-doubled",
    "fails": "children[1].children[1].metadata.value[0].value: length 1 !="
@@ -224,12 +206,6 @@
    "path": "www.web3d.org/x3d/content/examples/Basic/Geospatial/newGeospatialScene.x3dv",
    "reason": "translation-unreadable",
    "fails": "children[5].geoOrigin: NULL != GeoOrigin( DEF='DefaultGeoOri"
-  },
-  {
-   "check": "encoding",
-   "path": "www.web3d.org/x3d/content/examples/Basic/HelloWorld.x3dv",
-   "reason": "translation-differs",
-   "fails": "children[0].info: length 1 != 0"
   },
   {
    "check": "encoding",
@@ -593,18 +569,6 @@
   },
   {
    "check": "encoding",
-   "path": "www.web3d.org/x3d/content/examples/Basic/VolumeRendering/ProjectionMaxVentricles.x3dv",
-   "reason": "translation-differs",
-   "fails": "children[0].title: 'ProjectionMaxVentricles.x3d' != ''"
-  },
-  {
-   "check": "encoding",
-   "path": "www.web3d.org/x3d/content/examples/Basic/VolumeRendering/ShadedBrain.x3dv",
-   "reason": "translation-differs",
-   "fails": "children[0].title: 'ShadedBrain.x3d' != ''"
-  },
-  {
-   "check": "encoding",
    "path": "www.web3d.org/x3d/content/examples/Basic/Vrml97Specification/RefractiveMaterial.json",
    "reason": "translation-differs",
    "fails": "children[1].children[0].geometry.string: length 5 != 4"
@@ -710,12 +674,6 @@
    "path": "www.web3d.org/x3d/content/examples/Basic/development/CameraExamples.json",
    "reason": "translation-differs",
    "fails": "children[17].children[0].children[0].geometry.string: length"
-  },
-  {
-   "check": "encoding",
-   "path": "www.web3d.org/x3d/content/examples/Basic/development/CameraExamples.x3dv",
-   "reason": "translation-differs",
-   "fails": "children[0].title: 'CameraExamples.x3d' != ''"
   },
   {
    "check": "encoding",
@@ -829,7 +787,7 @@
    "check": "encoding",
    "path": "www.web3d.org/x3d/content/examples/Basic/development/TestContainerFieldValues.x3dv",
    "reason": "translation-differs",
-   "fails": "children[0].title: 'TestContainerFieldValues.x3d' != ''"
+   "fails": "children[2].children: 0 nodes != 1"
   },
   {
    "check": "encoding",
@@ -852,8 +810,8 @@
   {
    "check": "encoding",
    "path": "www.web3d.org/x3d/content/examples/Basic/development/TestSchema.x3dv",
-   "reason": "translation-unreadable",
-   "fails": "children[0].title: 'TestSchema.x3d' != ''"
+   "reason": "translation-differs",
+   "fails": "children[5].appearance.metadata: MetadataSet( ) != NULL"
   },
   {
    "check": "encoding",
@@ -942,14 +900,14 @@
   {
    "check": "encoding",
    "path": "www.web3d.org/x3d/content/examples/HumanoidAnimation/Characters/JinLOA4Animated.x3dv",
-   "reason": "translation-unreadable",
-   "fails": "profile: 'Immersive' != 'Full'"
+   "reason": "translation-differs",
+   "fails": "children[3].info: length 0 != 4"
   },
   {
    "check": "encoding",
    "path": "www.web3d.org/x3d/content/examples/HumanoidAnimation/Characters/JinLOA4MarkersAnimated.x3dv",
-   "reason": "translation-unreadable",
-   "fails": "profile: 'Immersive' != 'Full'"
+   "reason": "translation-differs",
+   "fails": "children[10].info: length 0 != 4"
   },
   {
    "check": "encoding",
@@ -1025,81 +983,15 @@
   },
   {
    "check": "encoding",
-   "path": "www.web3d.org/x3d/content/examples/HumanoidAnimation/DigitalHeritage/LaFerrassie_I_right_thumb_index_finger.json",
-   "reason": "translation-differs",
-   "fails": "children[3].version: '' != '2.0'"
-  },
-  {
-   "check": "encoding",
    "path": "www.web3d.org/x3d/content/examples/HumanoidAnimation/DigitalHeritage/LaFerrassie_I_right_thumb_index_finger.x3dv",
-   "reason": "translation-unreadable",
-   "fails": "profile: 'Interchange' != 'Full'"
-  },
-  {
-   "check": "encoding",
-   "path": "www.web3d.org/x3d/content/examples/HumanoidAnimation/FacialAnimation/FacialAnimationComparisonScripts.json",
-   "reason": "translation-differs",
-   "fails": "children[34].children[0].version: '' != '2.0'"
-  },
-  {
-   "check": "encoding",
-   "path": "www.web3d.org/x3d/content/examples/HumanoidAnimation/Legacy/AllenDutton.x3dv",
-   "reason": "translation-differs",
-   "fails": "children[1].version: '1.0' != ''"
-  },
-  {
-   "check": "encoding",
-   "path": "www.web3d.org/x3d/content/examples/HumanoidAnimation/Legacy/BoxMan3.x3dv",
-   "reason": "translation-differs",
-   "fails": "children[2].info: length 4 != 0"
-  },
-  {
-   "check": "encoding",
-   "path": "www.web3d.org/x3d/content/examples/HumanoidAnimation/Legacy/BoxMan3AnimationPanel.x3dv",
-   "reason": "translation-differs",
-   "fails": "children[2].info: length 4 != 0"
-  },
-  {
-   "check": "encoding",
-   "path": "www.web3d.org/x3d/content/examples/HumanoidAnimation/Legacy/DiamondManLOA_0.x3dv",
    "reason": "translation-metadata-doubled",
-   "fails": "children[3].metadata.value[0].value: length 1 != 2"
-  },
-  {
-   "check": "encoding",
-   "path": "www.web3d.org/x3d/content/examples/HumanoidAnimation/Legacy/DiamondManLOA_1.x3dv",
-   "reason": "translation-metadata-doubled",
-   "fails": "children[3].metadata.value[0].value: length 1 != 2"
+   "fails": "children[0].metadata.value: 1 nodes != 2"
   },
   {
    "check": "encoding",
    "path": "www.web3d.org/x3d/content/examples/HumanoidAnimation/Legacy/DiamondManLOA_2.json",
    "reason": "translation-unreadable",
    "fails": "profile: 'Immersive' != 'Full'"
-  },
-  {
-   "check": "encoding",
-   "path": "www.web3d.org/x3d/content/examples/HumanoidAnimation/Legacy/DiamondManLOA_2.x3dv",
-   "reason": "translation-unreadable",
-   "fails": "children[4].metadata.metadata.value: length 1 != 2"
-  },
-  {
-   "check": "encoding",
-   "path": "www.web3d.org/x3d/content/examples/HumanoidAnimation/Legacy/HAnim1SpecificationLOA3Animation.x3dv",
-   "reason": "translation-differs",
-   "fails": "children[12].info: length 7 != 0"
-  },
-  {
-   "check": "encoding",
-   "path": "www.web3d.org/x3d/content/examples/HumanoidAnimation/Legacy/HAnim1SpecificationLOA3Illustrated.x3dv",
-   "reason": "translation-differs",
-   "fails": "children[12].info: length 7 != 0"
-  },
-  {
-   "check": "encoding",
-   "path": "www.web3d.org/x3d/content/examples/HumanoidAnimation/Legacy/HAnim1SpecificationLOA3Invisible.x3dv",
-   "reason": "translation-differs",
-   "fails": "children[12].info: length 7 != 0"
   },
   {
    "check": "encoding",
@@ -1127,102 +1019,6 @@
   },
   {
    "check": "encoding",
-   "path": "www.web3d.org/x3d/content/examples/HumanoidAnimation/Legacy/JoeSkinTexcoordDisplacerKick.x3dv",
-   "reason": "translation-differs",
-   "fails": "children[10].children[0].version: '1.0' != ''"
-  },
-  {
-   "check": "encoding",
-   "path": "www.web3d.org/x3d/content/examples/HumanoidAnimation/Legacy/KoreanCharacter01Jin.x3dv",
-   "reason": "translation-differs",
-   "fails": "children[3].info: length 6 != 0"
-  },
-  {
-   "check": "encoding",
-   "path": "www.web3d.org/x3d/content/examples/HumanoidAnimation/Legacy/KoreanCharacter02Chul.x3dv",
-   "reason": "translation-differs",
-   "fails": "children[3].info: length 6 != 0"
-  },
-  {
-   "check": "encoding",
-   "path": "www.web3d.org/x3d/content/examples/HumanoidAnimation/Legacy/KoreanCharacter03Hyun.x3dv",
-   "reason": "translation-differs",
-   "fails": "children[3].info: length 6 != 0"
-  },
-  {
-   "check": "encoding",
-   "path": "www.web3d.org/x3d/content/examples/HumanoidAnimation/Legacy/KoreanCharacter04Young.x3dv",
-   "reason": "translation-differs",
-   "fails": "children[3].info: length 6 != 0"
-  },
-  {
-   "check": "encoding",
-   "path": "www.web3d.org/x3d/content/examples/HumanoidAnimation/Legacy/KoreanCharacter05Ju.x3dv",
-   "reason": "translation-differs",
-   "fails": "children[3].info: length 6 != 0"
-  },
-  {
-   "check": "encoding",
-   "path": "www.web3d.org/x3d/content/examples/HumanoidAnimation/Legacy/KoreanCharacter06Ga.x3dv",
-   "reason": "translation-differs",
-   "fails": "children[3].info: length 6 != 0"
-  },
-  {
-   "check": "encoding",
-   "path": "www.web3d.org/x3d/content/examples/HumanoidAnimation/Legacy/KoreanCharacter07No.x3dv",
-   "reason": "translation-differs",
-   "fails": "children[3].info: length 6 != 0"
-  },
-  {
-   "check": "encoding",
-   "path": "www.web3d.org/x3d/content/examples/HumanoidAnimation/Legacy/KoreanCharacter08Da.x3dv",
-   "reason": "translation-differs",
-   "fails": "children[3].info: length 6 != 0"
-  },
-  {
-   "check": "encoding",
-   "path": "www.web3d.org/x3d/content/examples/HumanoidAnimation/Legacy/KoreanCharacter09Ru.x3dv",
-   "reason": "translation-differs",
-   "fails": "children[3].info: length 6 != 0"
-  },
-  {
-   "check": "encoding",
-   "path": "www.web3d.org/x3d/content/examples/HumanoidAnimation/Legacy/KoreanCharacter10Mi.x3dv",
-   "reason": "translation-differs",
-   "fails": "children[3].info: length 6 != 0"
-  },
-  {
-   "check": "encoding",
-   "path": "www.web3d.org/x3d/content/examples/HumanoidAnimation/Legacy/KoreanCharacter11Min.x3dv",
-   "reason": "translation-differs",
-   "fails": "children[3].info: length 6 != 0"
-  },
-  {
-   "check": "encoding",
-   "path": "www.web3d.org/x3d/content/examples/HumanoidAnimation/Legacy/KoreanCharacter12Sun.x3dv",
-   "reason": "translation-differs",
-   "fails": "children[3].info: length 6 != 0"
-  },
-  {
-   "check": "encoding",
-   "path": "www.web3d.org/x3d/content/examples/HumanoidAnimation/Legacy/NancyNativeTags.x3dv",
-   "reason": "translation-differs",
-   "fails": "children[0].info: length 7 != 0"
-  },
-  {
-   "check": "encoding",
-   "path": "www.web3d.org/x3d/content/examples/HumanoidAnimation/Legacy/NancyStandShootRifleM24.x3dv",
-   "reason": "translation-differs",
-   "fails": "children[4].children[0].children[0].children[0].children[0]."
-  },
-  {
-   "check": "encoding",
-   "path": "www.web3d.org/x3d/content/examples/HumanoidAnimation/Medical/AnimatedAssembledHumanSkeleton.x3dv",
-   "reason": "translation-differs",
-   "fails": "children[3].children[0].info: length 1 != 4"
-  },
-  {
-   "check": "encoding",
    "path": "www.web3d.org/x3d/content/examples/HumanoidAnimation/Medical/LaughingSkeleton.json",
    "reason": "translation-differs",
    "fails": "children[13].version: '' != '2.0'"
@@ -1238,12 +1034,6 @@
    "path": "www.web3d.org/x3d/content/examples/HumanoidAnimation/Medical/MedicalMetadata.x3dv",
    "reason": "translation-metadata-doubled",
    "fails": "children[1].children[1].children[0].metadata.value: 14 nodes"
-  },
-  {
-   "check": "encoding",
-   "path": "www.web3d.org/x3d/content/examples/HumanoidAnimation/Medical/SkeletonCompleteNormals.x3dv",
-   "reason": "translation-unreadable",
-   "fails": "profile: 'Immersive' != 'Full'"
   },
   {
    "check": "encoding",
@@ -1272,8 +1062,8 @@
   {
    "check": "encoding",
    "path": "www.web3d.org/x3d/content/examples/HumanoidAnimation/MotionAnimation/HAnimDisplacerExamples.x3dv",
-   "reason": "translation-differs",
-   "fails": "children[10].children[0].info: length 0 != 4"
+   "reason": "translation-unreadable",
+   "fails": "profile: 'Immersive' != 'Full'"
   },
   {
    "check": "encoding",
@@ -1310,18 +1100,6 @@
    "path": "www.web3d.org/x3d/content/examples/HumanoidAnimation/Prototypes/AllenDuttonProtoInstances.x3dv",
    "reason": "translation-differs",
    "fails": "prototypes.Humanoid: info default: length 0 != 1"
-  },
-  {
-   "check": "encoding",
-   "path": "www.web3d.org/x3d/content/examples/HumanoidAnimation/Prototypes/AllenStandShootRifleM24.x3dv",
-   "reason": "translation-unreadable",
-   "fails": "children[2].children[0].children[2].children[0].children[0]."
-  },
-  {
-   "check": "encoding",
-   "path": "www.web3d.org/x3d/content/examples/HumanoidAnimation/Prototypes/HAnimBehaviorPrototypes.x3dv",
-   "reason": "translation-differs",
-   "fails": "children[2].HumanoidArray[0].version: '1.0' != ''"
   },
   {
    "check": "encoding",
@@ -1416,8 +1194,8 @@
   {
    "check": "encoding",
    "path": "www.web3d.org/x3d/content/examples/HumanoidAnimation/Skin/DesignPatternsApparelMedicalSkinLayers.json",
-   "reason": "translation-unreadable",
-   "fails": "children[2].metadata: MetadataString( ) != NULL"
+   "reason": "translation-differs",
+   "fails": "children[4].children[0].geometry.string: length 3 != 2"
   },
   {
    "check": "encoding",
@@ -1429,13 +1207,13 @@
    "check": "encoding",
    "path": "www.web3d.org/x3d/content/examples/HumanoidAnimation/Skin/JinLOA4SkinSingleMesh.x3dv",
    "reason": "translation-differs",
-   "fails": "children[1].children[0].info: length 0 != 4"
+   "fails": "children[2].children[0].info: length 0 != 4"
   },
   {
    "check": "encoding",
    "path": "www.web3d.org/x3d/content/examples/HumanoidAnimation/Skin/JoeKick.x3dv",
-   "reason": "translation-unreadable",
-   "fails": "profile: 'Immersive' != 'Full'"
+   "reason": "translation-export-import",
+   "fails": "exports: [('Joe_Kick', 'JoeKick')] != []"
   },
   {
    "check": "encoding",
@@ -1454,24 +1232,6 @@
    "path": "www.web3d.org/x3d/content/examples/HumanoidAnimation/Skin/JoeSkeletonSkinSiteSaluteWalk.x3dv",
    "reason": "translation-differs",
    "fails": "children[6].children[0].children[0].info: length 0 != 4"
-  },
-  {
-   "check": "encoding",
-   "path": "www.web3d.org/x3d/content/examples/HumanoidAnimation/Specifications/HAnim1SpecificationLOA3Animation.x3dv",
-   "reason": "translation-differs",
-   "fails": "children[12].info: length 7 != 0"
-  },
-  {
-   "check": "encoding",
-   "path": "www.web3d.org/x3d/content/examples/HumanoidAnimation/Specifications/HAnim1SpecificationLOA3Illustrated.x3dv",
-   "reason": "translation-differs",
-   "fails": "children[12].info: length 7 != 0"
-  },
-  {
-   "check": "encoding",
-   "path": "www.web3d.org/x3d/content/examples/HumanoidAnimation/Specifications/HAnim1SpecificationLOA3Invisible.x3dv",
-   "reason": "translation-differs",
-   "fails": "children[12].info: length 7 != 0"
   },
   {
    "check": "encoding",
@@ -1547,15 +1307,9 @@
   },
   {
    "check": "encoding",
-   "path": "www.web3d.org/x3d/content/examples/HumanoidAnimation/WinterAndSpring/LeifAnimated.json",
-   "reason": "translation-differs",
-   "fails": "children[7].children[1].children[1].version: '' != '2.0'"
-  },
-  {
-   "check": "encoding",
    "path": "www.web3d.org/x3d/content/examples/HumanoidAnimation/WinterAndSpring/LeifAnimated.x3dv",
    "reason": "translation-unreadable",
-   "fails": "children[7].children[1].children[1].info: length 0 != 4"
+   "fails": "exports: [('Leif_z100sTimer', 'Leif_z100sTimer')] != []"
   },
   {
    "check": "encoding",
@@ -1571,15 +1325,9 @@
   },
   {
    "check": "encoding",
-   "path": "www.web3d.org/x3d/content/examples/HumanoidAnimation/WinterAndSpring/LilyAnimated.json",
-   "reason": "translation-differs",
-   "fails": "children[6].children[1].children[0].version: '' != '2.0'"
-  },
-  {
-   "check": "encoding",
    "path": "www.web3d.org/x3d/content/examples/HumanoidAnimation/WinterAndSpring/LilyAnimated.x3dv",
    "reason": "translation-unreadable",
-   "fails": "profile: 'Immersive' != 'Full'"
+   "fails": "exports: [('Lily_z100sTimer', 'Lily_z100sTimer')] != []"
   },
   {
    "check": "encoding",
@@ -1607,15 +1355,9 @@
   },
   {
    "check": "encoding",
-   "path": "www.web3d.org/x3d/content/examples/HumanoidAnimation/WinterAndSpring/TufaniAnimated.json",
-   "reason": "translation-differs",
-   "fails": "children[6].children[1].children[0].version: '' != '2.0'"
-  },
-  {
-   "check": "encoding",
    "path": "www.web3d.org/x3d/content/examples/HumanoidAnimation/WinterAndSpring/TufaniAnimated.x3dv",
    "reason": "translation-unreadable",
-   "fails": "children[6].children[1].children[0].info: length 0 != 4"
+   "fails": "exports: [('Tufani_z100sTimer', 'Tufani_z100sTimer')] != []"
   },
   {
    "check": "encoding",
@@ -2381,15 +2123,9 @@
   },
   {
    "check": "schema",
-   "path": "www.web3d.org/x3d/content/examples/HumanoidAnimation/DigitalHeritage/LaFerrassie_I_right_thumb_index_finger.x3d",
-   "reason": "schema-file-values",
-   "fails": "Element 'HAnimHumanoid': The attribute 'version' is required but missing."
-  },
-  {
-   "check": "schema",
    "path": "www.web3d.org/x3d/content/examples/HumanoidAnimation/FacialAnimation/FacialAnimationComparisonScripts.x3d",
    "reason": "schema-file-values",
-   "fails": "Element 'HAnimHumanoid': The attribute 'version' is required but missing."
+   "fails": "Element 'Coordinate': This element is not expected."
   },
   {
    "check": "schema",
@@ -2573,12 +2309,6 @@
   },
   {
    "check": "schema",
-   "path": "www.web3d.org/x3d/content/examples/HumanoidAnimation/Prototypes/HAnimBehaviorPrototypes.x3d",
-   "reason": "schema-file-values",
-   "fails": "Element 'HAnimHumanoid', attribute 'version': [facet 'enumeration'] The value '1.0' is not"
-  },
-  {
-   "check": "schema",
    "path": "www.web3d.org/x3d/content/examples/HumanoidAnimation/Prototypes/InterchangableActorsViaDynamicRoutingPrototypes.x3d",
    "reason": "schema-file-values",
    "fails": "Element 'HAnimHumanoid', attribute 'version': [facet 'enumeration'] The value '1.0' is not"
@@ -2633,31 +2363,13 @@
   },
   {
    "check": "schema",
-   "path": "www.web3d.org/x3d/content/examples/HumanoidAnimation/WinterAndSpring/LeifAnimated.x3d",
-   "reason": "schema-file-values",
-   "fails": "Element 'HAnimHumanoid': The attribute 'version' is required but missing."
-  },
-  {
-   "check": "schema",
    "path": "www.web3d.org/x3d/content/examples/HumanoidAnimation/WinterAndSpring/Lily.x3d",
    "reason": "schema-file-values",
    "fails": "Element 'HAnimHumanoid': The attribute 'version' is required but missing."
   },
   {
    "check": "schema",
-   "path": "www.web3d.org/x3d/content/examples/HumanoidAnimation/WinterAndSpring/LilyAnimated.x3d",
-   "reason": "schema-file-values",
-   "fails": "Element 'HAnimHumanoid': The attribute 'version' is required but missing."
-  },
-  {
-   "check": "schema",
    "path": "www.web3d.org/x3d/content/examples/HumanoidAnimation/WinterAndSpring/Tufani.x3d",
-   "reason": "schema-file-values",
-   "fails": "Element 'HAnimHumanoid': The attribute 'version' is required but missing."
-  },
-  {
-   "check": "schema",
-   "path": "www.web3d.org/x3d/content/examples/HumanoidAnimation/WinterAndSpring/TufaniAnimated.x3d",
    "reason": "schema-file-values",
    "fails": "Element 'HAnimHumanoid': The attribute 'version' is required but missing."
   },
@@ -2738,30 +2450,6 @@
    "path": "www.web3d.org/x3d/content/examples/Basic/ExperimentalBinaryCompression/isenburg/fish_compressed.wrl",
    "reason": "translation-syntax",
    "fails": "ClassicVRML: cannot read 'url fish.jpg\\r' (expected '}')"
-  },
-  {
-   "check": "vrml97",
-   "path": "www.web3d.org/x3d/content/examples/Basic/Geospatial/CaliforniaCampuses.wrl",
-   "reason": "content-faults",
-   "fails": "ROUTE from BooleanToggle.toggle, which is initializeOnly"
-  },
-  {
-   "check": "vrml97",
-   "path": "www.web3d.org/x3d/content/examples/Basic/Geospatial/CaliforniaCampusesTour3Altitudes.wrl",
-   "reason": "content-faults",
-   "fails": "ROUTE from BooleanToggle.toggle, which is initializeOnly"
-  },
-  {
-   "check": "vrml97",
-   "path": "www.web3d.org/x3d/content/examples/Basic/Geospatial/CaliforniaCampusesTour4Altitudes.wrl",
-   "reason": "content-faults",
-   "fails": "ROUTE from BooleanToggle.toggle, which is initializeOnly"
-  },
-  {
-   "check": "vrml97",
-   "path": "www.web3d.org/x3d/content/examples/Basic/Geospatial/CaliforniaCampusesTour5Altitudes.wrl",
-   "reason": "content-faults",
-   "fails": "ROUTE from BooleanToggle.toggle, which is initializeOnly"
   },
   {
    "check": "vrml97",
@@ -3059,12 +2747,6 @@
   },
   {
    "check": "vrml97",
-   "path": "www.web3d.org/x3d/content/examples/Basic/development/CameraExamples.wrl",
-   "reason": "content-faults",
-   "fails": "ROUTE from BooleanToggle.toggle, which is initializeOnly"
-  },
-  {
-   "check": "vrml97",
    "path": "www.web3d.org/x3d/content/examples/Basic/development/ImportExportSyntax.wrl",
    "reason": "translation-export-import",
    "fails": "ClassicVRML: cannot read '{' (expected id)"
@@ -3146,18 +2828,6 @@
    "path": "www.web3d.org/x3d/content/examples/HumanoidAnimation/Characters/JinLOA4.wrl",
    "reason": "translation-export-import",
    "fails": "ClassicVRML: cannot read '{' (expected id)"
-  },
-  {
-   "check": "vrml97",
-   "path": "www.web3d.org/x3d/content/examples/HumanoidAnimation/Characters/JinLOA4Animated.wrl",
-   "reason": "translation-syntax",
-   "fails": "ClassicVRML: cannot read 'Pitc' (expected routeEnd)"
-  },
-  {
-   "check": "vrml97",
-   "path": "www.web3d.org/x3d/content/examples/HumanoidAnimation/Characters/JinLOA4MarkersAnimated.wrl",
-   "reason": "translation-syntax",
-   "fails": "ClassicVRML: cannot read 'Tran' (expected node"
   },
   {
    "check": "vrml97",
@@ -3251,21 +2921,9 @@
   },
   {
    "check": "vrml97",
-   "path": "www.web3d.org/x3d/content/examples/HumanoidAnimation/FacialAnimation/JinFacsAu25LipsPartMorpher.wrl",
-   "reason": "content-faults",
-   "fails": "ROUTE names __4_AnimationAdapter, which no DEF names"
-  },
-  {
-   "check": "vrml97",
    "path": "www.web3d.org/x3d/content/examples/HumanoidAnimation/Legacy/JoeSkinTexcoordDisplacerKick.wrl",
    "reason": "content-faults",
    "fails": "ROUTE names Joe_skull_tip_raiser_action, which no DEF names"
-  },
-  {
-   "check": "vrml97",
-   "path": "www.web3d.org/x3d/content/examples/HumanoidAnimation/Medical/SkeletonCompleteNormals.wrl",
-   "reason": "translation-syntax",
-   "fails": "ClassicVRML: unexpected end of text (expected ']')"
   },
   {
    "check": "vrml97",
@@ -3289,7 +2947,7 @@
    "check": "vrml97",
    "path": "www.web3d.org/x3d/content/examples/HumanoidAnimation/MotionAnimation/HAnimDisplacerExamples.wrl",
    "reason": "content-faults",
-   "fails": "ROUTE names Joe_skull_tip_raiser_action, which no DEF names"
+   "fails": "ClassicVRML: cannot read 'coord USE Joe_l_thum' (expected ']')"
   },
   {
    "check": "vrml97",
@@ -3306,26 +2964,20 @@
   {
    "check": "vrml97",
    "path": "www.web3d.org/x3d/content/examples/HumanoidAnimation/Poses/HAnimPoseExample.wrl",
-   "reason": "translation-export-import",
-   "fails": "ClassicVRML: cannot read 'AS HumanoidImported' (expected '}')"
+   "reason": "translation-syntax",
+   "fails": "ClassicVRML: cannot read 'name T' (expected '}')"
   },
   {
    "check": "vrml97",
    "path": "www.web3d.org/x3d/content/examples/HumanoidAnimation/Poses/HAnimPosePrototype.wrl",
-   "reason": "translation-export-import",
-   "fails": "ClassicVRML: cannot read 'AS HumanoidImported' (expected '}')"
+   "reason": "translation-syntax",
+   "fails": "ClassicVRML: cannot read '[' (expected '}')"
   },
   {
    "check": "vrml97",
    "path": "www.web3d.org/x3d/content/examples/HumanoidAnimation/Poses/PoseCollection.wrl",
    "reason": "translation-syntax",
    "fails": "ClassicVRML: cannot read 'name Stand' (expected '}')"
-  },
-  {
-   "check": "vrml97",
-   "path": "www.web3d.org/x3d/content/examples/HumanoidAnimation/Prototypes/AllenStandShootRifleM24.wrl",
-   "reason": "content-faults",
-   "fails": "ROUTE names hanim_RifleM24, which no DEF names"
   },
   {
    "check": "vrml97",
@@ -3361,7 +3013,7 @@
    "check": "vrml97",
    "path": "www.web3d.org/x3d/content/examples/HumanoidAnimation/Skin/JoeKick.wrl",
    "reason": "translation-export-import",
-   "fails": "ClassicVRML: cannot read 'AS JoeKick' (expected '}')"
+   "fails": "Unknown node type EXPORT"
   },
   {
    "check": "vrml97",
@@ -3390,8 +3042,8 @@
   {
    "check": "vrml97",
    "path": "www.web3d.org/x3d/content/examples/HumanoidAnimation/WinterAndSpring/LeifAnimated.wrl",
-   "reason": "translation-syntax",
-   "fails": "ClassicVRML: unexpected end of text (expected ']')"
+   "reason": "translation-export-import",
+   "fails": "ClassicVRML: cannot read '{' (expected id)"
   },
   {
    "check": "vrml97",
@@ -3402,8 +3054,8 @@
   {
    "check": "vrml97",
    "path": "www.web3d.org/x3d/content/examples/HumanoidAnimation/WinterAndSpring/LilyAnimated.wrl",
-   "reason": "translation-syntax",
-   "fails": "ClassicVRML: unexpected end of text (expected ']')"
+   "reason": "translation-export-import",
+   "fails": "ClassicVRML: cannot read '{' (expected id)"
   },
   {
    "check": "vrml97",
@@ -3414,8 +3066,8 @@
   {
    "check": "vrml97",
    "path": "www.web3d.org/x3d/content/examples/HumanoidAnimation/WinterAndSpring/TufaniAnimated.wrl",
-   "reason": "translation-syntax",
-   "fails": "ClassicVRML: cannot read 'Tufani_l' (expected routeEnd"
+   "reason": "translation-export-import",
+   "fails": "ClassicVRML: cannot read '{' (expected id)"
   },
   {
    "check": "vrml97",
@@ -4012,12 +3664,6 @@
    "fails": "MetadataSet.metadata holds one node, given 3"
   },
   {
-   "check": "xml",
-   "path": "www.web3d.org/x3d/content/examples/HumanoidAnimation/Poses/HAnimPoseExample.x3d",
-   "reason": "content-faults",
-   "fails": "ROUTE to HAnimPose.isLoaded: no such field"
-  },
-  {
    "check": "encoding",
    "path": "www.web3d.org/x3d/content/examples/ConformanceNist/STEP/CTC05/NistCtc05Asme1Ap242V2Spri.x3dv",
    "reason": "translation-metadata-doubled",
@@ -4028,6 +3674,150 @@
    "path": "www.web3d.org/x3d/content/examples/ConformanceNist/STEP/CTC05/NistCtc05Asme1Ap242V2Spri.wrl",
    "reason": "translation-unreadable",
    "fails": "cannot read 'metadata MetadataStr"
+  },
+  {
+   "check": "encoding",
+   "path": "www.web3d.org/x3d/content/examples/HumanoidAnimation/Bones/AllBonesLOA5SkeletonsComparison.json",
+   "reason": "translation-differs",
+   "fails": "children[6].children[0].children[0].geometry.string: length 9 != 7"
+  },
+  {
+   "check": "encoding",
+   "path": "www.web3d.org/x3d/content/examples/HumanoidAnimation/Bones/AllBonesLOA5SkeletonsComparison.x3dv",
+   "reason": "translation-unreadable",
+   "fails": "components: [('HAnim', 1), ('Networking', 4)] != []"
+  },
+  {
+   "check": "encoding",
+   "path": "www.web3d.org/x3d/content/examples/HumanoidAnimation/Bones/AllBonesLOA5SkeletonsInlineAnimation.x3dv",
+   "reason": "translation-differs",
+   "fails": "children[7].children[0].info: length 0 != 4"
+  },
+  {
+   "check": "encoding",
+   "path": "www.web3d.org/x3d/content/examples/HumanoidAnimation/Bones/r_humerus.x3dv",
+   "reason": "translation-unreadable",
+   "fails": "profile: 'Immersive' != 'Full'"
+  },
+  {
+   "check": "encoding",
+   "path": "www.web3d.org/x3d/content/examples/HumanoidAnimation/Medical/LaughingUpperSkeleton.x3dv",
+   "reason": "translation-differs",
+   "fails": "children[13].info: length 0 != 4"
+  },
+  {
+   "check": "encoding",
+   "path": "www.web3d.org/x3d/content/examples/HumanoidAnimation/MotionAnimation/HAnimDisplacerExamples.json",
+   "reason": "content-faults",
+   "fails": "coord: NULL != Coordinate( DEF='Ball_coord' )"
+  },
+  {
+   "check": "encoding",
+   "path": "www.web3d.org/x3d/content/examples/HumanoidAnimation/WinterAndSpring/AllCharactersMainStage.json",
+   "reason": "translation-differs",
+   "fails": "children[4].direction: [1.0, 0.0, 0.0] != [0.0, 0.0, -1.0]"
+  },
+  {
+   "check": "encoding",
+   "path": "www.web3d.org/x3d/content/examples/HumanoidAnimation/WinterAndSpring/FlowerSet.x3dv",
+   "reason": "translation-unreadable",
+   "fails": "profile: 'Immersive' != 'Full'"
+  },
+  {
+   "check": "encoding",
+   "path": "www.web3d.org/x3d/content/examples/HumanoidAnimation/WinterAndSpring/GrampsModified.x3dv",
+   "reason": "translation-unreadable",
+   "fails": "exports: [('Gramps_z100sTimer', 'Gramps_z100sTimer')] != []"
+  },
+  {
+   "check": "encoding",
+   "path": "www.web3d.org/x3d/content/examples/HumanoidAnimation/WinterAndSpring/originals/Gramps11.x3dv",
+   "reason": "translation-differs",
+   "fails": "profile: 'Interchange' != 'Immersive'"
+  },
+  {
+   "check": "schema",
+   "path": "www.web3d.org/x3d/content/examples/HumanoidAnimation/Bones/AllBonesLOA5SkeletonsComparison.x3d",
+   "reason": "schema-content-model",
+   "fails": "Element 'InlineGeometry': This element is not expected."
+  },
+  {
+   "check": "schema",
+   "path": "www.web3d.org/x3d/content/examples/HumanoidAnimation/Medical/LaughingUpperSkeleton.x3d",
+   "reason": "schema-content-model",
+   "fails": "Element 'InlineGeometry': This element is not expected."
+  },
+  {
+   "check": "schema",
+   "path": "www.web3d.org/x3d/content/examples/HumanoidAnimation/MotionAnimation/HAnimDisplacerExamples.x3d",
+   "reason": "schema-file-values",
+   "fails": "Element 'HAnimSite': This element is not expected."
+  },
+  {
+   "check": "schema",
+   "path": "www.web3d.org/x3d/content/examples/HumanoidAnimation/WinterAndSpring/GrampsModified.x3d",
+   "reason": "schema-file-values",
+   "fails": "Element 'HAnimHumanoid': The attribute 'version' is required but missing."
+  },
+  {
+   "check": "schema",
+   "path": "www.web3d.org/x3d/content/examples/HumanoidAnimation/WinterAndSpring/originals/Gramps11.x3d",
+   "reason": "schema-file-values",
+   "fails": "Element 'HAnimHumanoid': The attribute 'version' is required but missing."
+  },
+  {
+   "check": "vrml97",
+   "path": "www.web3d.org/x3d/content/examples/HumanoidAnimation/Bones/AllBonesLOA5Skeletons.wrl",
+   "reason": "translation-export-import",
+   "fails": "ClassicVRML: cannot read '{' (expected id)"
+  },
+  {
+   "check": "vrml97",
+   "path": "www.web3d.org/x3d/content/examples/HumanoidAnimation/Bones/AllBonesLOA5SkeletonsComparison.wrl",
+   "reason": "translation-export-import",
+   "fails": "ClassicVRML: cannot read '{' (expected id)"
+  },
+  {
+   "check": "vrml97",
+   "path": "www.web3d.org/x3d/content/examples/HumanoidAnimation/Bones/r_humerus.wrl",
+   "reason": "translation-export-import",
+   "fails": "ClassicVRML: cannot read '{' (expected id)"
+  },
+  {
+   "check": "vrml97",
+   "path": "www.web3d.org/x3d/content/examples/HumanoidAnimation/WinterAndSpring/AllCharactersMainStage.wrl",
+   "reason": "translation-export-import",
+   "fails": "Unknown node type IMPORT"
+  },
+  {
+   "check": "vrml97",
+   "path": "www.web3d.org/x3d/content/examples/HumanoidAnimation/WinterAndSpring/FlowerSet.wrl",
+   "reason": "translation-export-import",
+   "fails": "ClassicVRML: cannot read '{' (expected id)"
+  },
+  {
+   "check": "vrml97",
+   "path": "www.web3d.org/x3d/content/examples/HumanoidAnimation/WinterAndSpring/GrampsModified.wrl",
+   "reason": "translation-export-import",
+   "fails": "ClassicVRML: cannot read '{' (expected id)"
+  },
+  {
+   "check": "vrml97",
+   "path": "www.web3d.org/x3d/content/examples/HumanoidAnimation/WinterAndSpring/TestCycleTimeStart.wrl",
+   "reason": "content-faults",
+   "fails": "ROUTE from TimeSensor.cycleComplete: no such field"
+  },
+  {
+   "check": "xml",
+   "path": "www.web3d.org/x3d/content/examples/HumanoidAnimation/WinterAndSpring/AllCharactersMainStage.x3d",
+   "reason": "content-faults",
+   "fails": "ROUTE from TimeSensor.cycleCompleteTime: no such field"
+  },
+  {
+   "check": "xml",
+   "path": "www.web3d.org/x3d/content/examples/HumanoidAnimation/WinterAndSpring/TestCycleTimeStart.x3d",
+   "reason": "content-faults",
+   "fails": "ROUTE from TimeSensor.cycleCompleteTime: no such field"
   }
  ]
 }

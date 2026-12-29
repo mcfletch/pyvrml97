@@ -661,6 +661,13 @@ from the command line, and ``tests/test_x3d_corpus.py`` reads every scene of
 the fetched archives in each encoding. OpenGLContext's ``oglc-x3d-regression``
 renders them.
 
+Web3D rebuilds the archives as its examples change. ``corpus.DIGESTS`` holds
+the SHA-256 of the archives whose faults
+``tests/fixtures/x3d-corpus-faults.json`` records, and ``fetch`` warns where
+the archive it has is a different one: the tests may then fail on changes in
+the scenes. The archives of late 2026 hold ClassicVRML translations with no
+field values, which the tests compare by node types, nesting, names and routes.
+
 Regenerating the vocabulary
 ---------------------------
 

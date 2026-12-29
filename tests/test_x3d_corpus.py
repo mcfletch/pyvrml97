@@ -21,6 +21,8 @@ import json
 import os
 import re
 import unittest
+from collections import Counter
+from xml.etree import ElementTree
 
 from vrml.x3d import corpus, readers, writers
 from vrml.x3d.compare import first_difference
@@ -68,6 +70,57 @@ def converted_differently(path, suffix):
     with open(path, 'rb') as stream:
         return REWRITTEN_SCRIPT in stream.read()
 
+#: A ClassicVRML node with nothing in it.
+EMPTY_NODE = re.compile(r'\b(\w+)[ \t]*\{\s*\}')
+
+#: The attributes of an X3D element that name it, or place it, rather than give a field's value.
+NOT_FIELDS = frozenset(('DEF', 'USE', 'containerField', 'class', 'id'))
+
+
+def emptied(xml, classic):
+    """The (node type, field) pairs a ClassicVRML translation without field values lacks
+
+    Web3D's converter wrote many translations of 2026 with no field values:
+    `<WorldInfo title='x'/>` as `WorldInfo { }`, and an IndexedFaceSet with
+    its Coordinate but no coordIndex. What is left is node types, nesting, DEF
+    names and routes. A translation is one of these where it has more empty
+    nodes of some type than `xml` has childless elements of it with no field.
+    The pairs are then every field `xml` gives as an attribute, else none.
+    """
+    empty = Counter(EMPTY_NODE.findall(classic))
+    bare, given, childless = Counter(), set(), set()
+    for element in ElementTree.fromstring(xml).iter():
+        if 'USE' in element.attrib:
+            continue
+        fields = set(element.attrib) - NOT_FIELDS
+        given.update((element.tag, name) for name in fields)
+        if not len(element):
+            if fields:
+                childless.add(element.tag)
+            else:
+                bare[element.tag] += 1
+    return sorted(given) if any(empty[name] > bare[name] for name in childless) else []
+
+
+def encoding_difference(path, expected, other, ignore):
+    """Where the translation at `other` first differs from `expected`, the scene at `path`
+
+    A translation without field values is compared by the rest of its graph.
+    """
+    found = first_difference(expected, read(other), ignore=ignore)
+    if found is None or not other.endswith('.x3dv'):
+        return found
+    with open(path, 'rb') as stream:
+        xml = stream.read()
+    with open(other, encoding='utf-8', errors='replace') as stream:
+        classic = stream.read()
+    try:
+        lost = emptied(xml, classic)
+    except ElementTree.ParseError:
+        return found                    # a draft the readers take and XML does not
+    return first_difference(expected, read(other), ignore=[*ignore, *lost]) if lost else found
+
+
 #: The values Web3D's .x3db files write a second time under a name their
 #: node does not take: an Anchor's url, an Inline's bboxSize, a LOD's range,
 #: a Viewpoint's centerOfRotation, and a NurbsPatchSurface's weights.
@@ -84,6 +137,12 @@ DOUBLED_IN_BINARY = (
 VRML97_ERRORS = ('STEP/', 'Background/script.wrl', 'EmptySceneCoreProfile',
                  'MetadataNodeExamplesX3D', 'WorldInfoExample', 'MaterialModulator',
                  'test-binding2Translated')
+
+
+#: What the VRML97 converter's translations of X3D's BooleanToggle report: it
+#: declares the node with an EXTERNPROTO whose `toggle` is a field, and writes
+#: the scene's routes from `toggle`, which X3D has as an inputOutput field.
+TOGGLE_ROUTE = 'ROUTE from BooleanToggle.toggle, which is initializeOnly'
 
 
 def scenes(directory):
@@ -195,6 +254,20 @@ def without_addresses(text):
     return re.sub(r' @0x[0-9A-Fa-f]+', '', text)
 
 
+class TestEmptied(unittest.TestCase):
+    """What a translation's empty nodes say it dropped"""
+
+    XML = "<X3D><Scene><WorldInfo title='a'/><Background DEF='B'/><Viewpoint position='0 0 1'/></Scene></X3D>"
+
+    def test_a_translation_without_values_lacks_every_attribute(self):
+        self.assertEqual(emptied(self.XML, 'WorldInfo {\n}\nBackground { }\nViewpoint {\n}'),
+                         [('Viewpoint', 'position'), ('WorldInfo', 'title')])
+
+    def test_a_node_empty_in_the_xml_too_lacks_nothing(self):
+        whole = 'WorldInfo { title "a" }\nBackground { }\nViewpoint { position 0 0 1 }'
+        self.assertEqual(emptied(self.XML, whole), [])
+
+
 class CorpusTests:
     """The checks, over whichever directory of scenes a subclass names"""
 
@@ -246,7 +319,7 @@ class CorpusTests:
                 if not os.path.exists(other) or converted_differently(other, suffix):
                     continue
                 with self.subTest(scene=os.path.relpath(other, self.directory)):
-                    difference = first_difference(expected, read(other), ignore=ignore)
+                    difference = encoding_difference(path, expected, other, ignore)
                     self.holds('encoding', other, [] if difference is None else [difference])
 
     def test_each_vrml97_translation_reads_without_an_error(self):
@@ -255,7 +328,7 @@ class CorpusTests:
                 continue
             with self.subTest(scene=os.path.relpath(path, self.directory)):
                 scene = read(path)
-                found = [p.message for p in scene.problems if p.severity == 'error']
+                found = [message for message in errors(scene) if message != TOGGLE_ROUTE]
                 if scene.version != '2.0':
                     found.append('version %s' % scene.version)
                 self.holds('vrml97', path, found)

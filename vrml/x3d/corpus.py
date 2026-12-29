@@ -30,11 +30,15 @@ __all__ = ['ARCHIVES', 'directory', 'download', 'examples', 'extract', 'fetch', 
 
 URL = 'https://www.web3d.org/x3d/content/examples/X3dExamples%s.zip'
 
-#: The SHA-256 of each archive when this module was written. Web3D rebuilds
-#: the archives as examples change, so a difference is reported, not refused.
+#: The SHA-256 of the archives `tests/fixtures/x3d-corpus-faults.json` records
+#: the faults of. Web3D rebuilds the archives as examples change, so a
+#: difference is reported, not refused.
 DIGESTS = {
     'ConformanceNist': 'adcd5acecbcfa1c94c54e1d753308ebccaa2b19fdb40eb22f2f1e0cdad7b236b',
     'Vrml2Sourcebook': '2f41d8b64a40b142bafbc88ab7600313d92623bfa84deb8f30e1bc101a8e6ae0',
+    'Basic': '0290a6dc5ac0e52573a923d2c5061e332366b125da4b88ddf29497bbffb25024',
+    'HumanoidAnimation': 'aad64867f874c3157b4871b3a60c3a29885971bb1649c9c387a41194a02d685b',
+    'X3dForWebAuthors': 'dea9d88192c5f178a4c23355f0ee166bd89c71b0a0bd06db6f366642cb0c57f4',
 }
 ARCHIVES = ('ConformanceNist', 'Vrml2Sourcebook', 'Basic', 'HumanoidAnimation', 'Savage',
             'X3dForWebAuthors', 'X3dForAdvancedModeling')
